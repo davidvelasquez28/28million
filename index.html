@@ -819,27 +819,18 @@
         <input type="date" id="fw-start">
         <div class="label-hint" style="margin-top:6px;">this row covers a 7-day window starting here</div>
       </div>
-      <div class="form-group" id="fw-weeknum-group" style="display:none;">
-        <label>Week of Month <span class="label-hint">(1 = first week, 2 = second…)</span></label>
-        <select id="fw-weeknum">
-          <option value="1">1st week</option>
-          <option value="2">2nd week</option>
-          <option value="3">3rd week</option>
-          <option value="4">4th week</option>
-          <option value="5">5th week (if it exists)</option>
+      <div class="form-group" id="fw-weekday-group" style="display:none;">
+        <label>Repeats Every</label>
+        <select id="fw-weekday">
+          <option value="5">Friday</option>
+          <option value="1">Monday</option>
+          <option value="2">Tuesday</option>
+          <option value="3">Wednesday</option>
+          <option value="4">Thursday</option>
+          <option value="6">Saturday</option>
+          <option value="0">Sunday</option>
         </select>
-        <div class="form-group" style="margin-top:14px;">
-          <label>Start Weekday</label>
-          <select id="fw-weekday">
-            <option value="5">Friday</option>
-            <option value="1">Monday</option>
-            <option value="2">Tuesday</option>
-            <option value="3">Wednesday</option>
-            <option value="4">Thursday</option>
-            <option value="6">Saturday</option>
-            <option value="0">Sunday</option>
-          </select>
-        </div>
+        <div class="label-hint" style="margin-top:6px;">auto-fills every occurrence in the month</div>
       </div>
     </div>
 
@@ -856,8 +847,8 @@
    ============================================================
    state.template = master list. Each entry:
      standard: { id, kind: 'standard', name, amount, dayOfMonth }
-     weekly:   { id, kind: 'weekly',   name, weeklyBudget, weekOfMonth, weekday }
-                   weekOfMonth = 1..5 ; weekday = 0(Sun)..6(Sat)
+     weekly:   { id, kind: 'weekly',   name, weeklyBudget, weekday }
+                   weekday = 0(Sun)..6(Sat). Auto-fills every occurrence in the month.
 
    state.months[monthKey] = {
      moneyHave: number,
@@ -950,7 +941,6 @@ function migrateV3(old) {
       kind: 'weekly',
       name: w.name,
       weeklyBudget: w.weeklyBudget,
-      weekOfMonth: getWeekOfMonth(start),
       weekday: start.getDay()
     });
   });
@@ -1086,44 +1076,56 @@ function daysBetween(s) {
 function ensureMonth() {
   const k = monthKey();
   if (!state.months[k]) {
-    // first time this month is touched — stamp the template into it
     const { month, year } = getMonthYear();
     const newMonth = { moneyHave: 0, seeded: true, bills: [] };
-    state.template.forEach(t => newMonth.bills.push(materializeTemplateRow(t, year, month)));
+    state.template.forEach(t => {
+      const rows = materializeTemplateRows(t, year, month);
+      rows.forEach(r => { if (r) newMonth.bills.push(r); });
+    });
     state.months[k] = newMonth;
     saveState();
   }
   return state.months[k];
 }
 
-function materializeTemplateRow(t, year, month) {
+function materializeTemplateRows(t, year, month) {
+  // returns an array. standard → 1 row. weekly → 1 row per occurrence of weekday in month.
   if (t.kind === 'standard') {
     const lastDay = new Date(year, month + 1, 0).getDate();
     const day = Math.min(Math.max(parseInt(t.dayOfMonth)||1, 1), lastDay);
     const dueDate = new Date(year, month, day);
-    return {
+    return [{
       id: uid(),
       kind: 'standard',
       name: t.name,
       amount: parseFloat(t.amount) || 0,
       due: toDateStr(dueDate),
       paid: false
-    };
-  } else {
-    const start = getNthWeekdayOfMonth(year, month, parseInt(t.weekday), parseInt(t.weekOfMonth));
-    if (!start) return null;
-    const end = new Date(start.getTime()); end.setDate(end.getDate() + 6);
-    return {
-      id: uid(),
-      kind: 'weekly',
-      name: t.name,
-      weeklyBudget: parseFloat(t.weeklyBudget) || 0,
-      startStr: toDateStr(start),
-      endStr: toDateStr(end),
-      logs: [],
-      checked: false
-    };
+    }];
   }
+  // weekly: find every occurrence of t.weekday in this month
+  const targetWeekday = parseInt(t.weekday);
+  const rows = [];
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  let counter = 1;
+  for (let d = 1; d <= lastDay; d++) {
+    const date = new Date(year, month, d);
+    if (date.getDay() === targetWeekday) {
+      const end = new Date(date.getTime()); end.setDate(end.getDate() + 6);
+      rows.push({
+        id: uid(),
+        kind: 'weekly',
+        name: `${t.name} Week ${counter}`,
+        weeklyBudget: parseFloat(t.weeklyBudget) || 0,
+        startStr: toDateStr(date),
+        endStr: toDateStr(end),
+        logs: [],
+        checked: false
+      });
+      counter++;
+    }
+  }
+  return rows;
 }
 
 /* ── CALC ──────────────────────────────────────────────────── */
@@ -1332,15 +1334,14 @@ function renderTemplate() {
           </div>
         </div>`;
     } else {
-      const weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-      const wk = ['1st','2nd','3rd','4th','5th'][t.weekOfMonth - 1] || `${t.weekOfMonth}th`;
+      const weekdays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
       return `
         <div class="tpl-row">
           <div class="tpl-info">
             <div class="tpl-name">${esc(t.name)}</div>
-            <div class="tpl-meta">${wk} ${weekdays[t.weekday]} of month · weekly</div>
+            <div class="tpl-meta">every ${weekdays[t.weekday]} · weekly</div>
           </div>
-          <div class="tpl-amount">${fmt$(t.weeklyBudget)}</div>
+          <div class="tpl-amount">${fmt$(t.weeklyBudget)}<span style="color:var(--muted);font-size:0.65rem;">/wk</span></div>
           <div class="tpl-actions">
             <button class="tpl-btn" onclick="editTemplate('${t.id}')">edit</button>
             <button class="tpl-btn danger" onclick="deleteTemplate('${t.id}')">remove</button>
@@ -1419,21 +1420,21 @@ function setType(t) {
 }
 
 function configureModalFields() {
-  // month mode = concrete date inputs. template mode = day-of-month / week-of-month.
+  // month mode = concrete date inputs. template mode = day-of-month / weekday.
   const dueDateGroup = document.getElementById('f-due-group');
   const dayGroup = document.getElementById('f-day-group');
   const rangeGroup = document.getElementById('fw-range-group');
-  const weeknumGroup = document.getElementById('fw-weeknum-group');
+  const weekdayGroup = document.getElementById('fw-weekday-group');
   if (modalMode === 'template') {
     dueDateGroup.style.display = 'none';
     dayGroup.style.display = 'block';
     rangeGroup.style.display = 'none';
-    weeknumGroup.style.display = 'block';
+    weekdayGroup.style.display = 'block';
   } else {
     dueDateGroup.style.display = 'block';
     dayGroup.style.display = 'none';
     rangeGroup.style.display = 'block';
-    weeknumGroup.style.display = 'none';
+    weekdayGroup.style.display = 'none';
   }
 }
 
@@ -1466,7 +1467,6 @@ function openAddTemplateModal() {
   configureModalFields();
   ['f-name','f-amount','fw-name','fw-budget'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('f-day').value = 1;
-  document.getElementById('fw-weeknum').value = 1;
   document.getElementById('fw-weekday').value = 5;
   document.getElementById('modal-overlay').classList.add('open');
 }
@@ -1529,7 +1529,6 @@ function editTemplate(id) {
     document.getElementById('fields-weekly').classList.add('active');
     document.getElementById('fw-name').value = t.name;
     document.getElementById('fw-budget').value = t.weeklyBudget;
-    document.getElementById('fw-weeknum').value = t.weekOfMonth;
     document.getElementById('fw-weekday').value = t.weekday;
   }
   document.getElementById('modal-overlay').classList.add('open');
@@ -1585,10 +1584,9 @@ document.getElementById('modal-save').onclick = () => {
     } else {
       const name = document.getElementById('fw-name').value.trim();
       const budget = parseFloat(document.getElementById('fw-budget').value);
-      const weeknum = parseInt(document.getElementById('fw-weeknum').value);
       const weekday = parseInt(document.getElementById('fw-weekday').value);
       if (!name || isNaN(budget)) return alert('Fill in all fields.');
-      t.name = name; t.weeklyBudget = budget; t.weekOfMonth = weeknum; t.weekday = weekday;
+      t.name = name; t.weeklyBudget = budget; t.weekday = weekday;
     }
     saveState(); closeModal(); render(); return;
   }
@@ -1625,10 +1623,9 @@ document.getElementById('modal-save').onclick = () => {
     } else {
       const name = document.getElementById('fw-name').value.trim();
       const budget = parseFloat(document.getElementById('fw-budget').value);
-      const weeknum = parseInt(document.getElementById('fw-weeknum').value);
       const weekday = parseInt(document.getElementById('fw-weekday').value);
       if (!name || isNaN(budget)) return alert('Fill in all fields.');
-      state.template.push({ id: uid(), kind: 'weekly', name, weeklyBudget: budget, weekOfMonth: weeknum, weekday });
+      state.template.push({ id: uid(), kind: 'weekly', name, weeklyBudget: budget, weekday });
     }
   }
   saveState(); closeModal(); render();
@@ -1650,8 +1647,8 @@ document.getElementById('tpl-apply-btn').addEventListener('click', () => {
   if (!confirm(`Replace ${moMonthName()} ${year}'s bill list with the current template?\n(Paid status, weekly logs, and Money I Have are wiped for this month.)`)) return;
   m.bills = [];
   state.template.forEach(t => {
-    const row = materializeTemplateRow(t, year, month);
-    if (row) m.bills.push(row);
+    const rows = materializeTemplateRows(t, year, month);
+    rows.forEach(r => { if (r) m.bills.push(r); });
   });
   saveState(); render();
 });
