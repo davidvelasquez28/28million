@@ -49,6 +49,7 @@
     padding: 18px 28px;
     border-bottom: 1px solid var(--border);
     background: var(--bg);
+    flex-wrap: wrap;
   }
   .topbar h1 {
     font-family: 'Fraunces', serif;
@@ -66,7 +67,7 @@
     margin-right: auto;
   }
   .month-ctrl { display: flex; align-items: center; gap: 8px; }
-  .month-ctrl button, .reset-btn {
+  .month-ctrl button, .reset-btn, .template-toggle {
     background: transparent;
     border: 1px solid var(--border);
     color: var(--muted);
@@ -79,6 +80,7 @@
   }
   .month-ctrl button:hover { color: var(--accent); border-color: var(--accent); }
   .reset-btn:hover { color: var(--red); border-color: var(--red); }
+  .template-toggle { display: none; }
   .month-label {
     font-size: 0.75rem;
     color: var(--text);
@@ -87,12 +89,137 @@
     text-align: center;
   }
 
-  .container {
+  /* ── LAYOUT WITH SIDEBAR ── */
+  .layout {
     position: relative;
     z-index: 1;
-    max-width: 1000px;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    max-width: 1340px;
     margin: 0 auto;
-    padding: 40px 28px 100px;
+    padding: 30px 28px 100px;
+  }
+
+  .container { min-width: 0; }
+
+  /* ── TEMPLATE SIDEBAR ── */
+  .sidebar {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .sidebar-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .sidebar-head h2 {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: 1.2rem;
+    color: var(--accent2);
+  }
+  .sidebar-sub {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .sidebar-actions {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .sb-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sb-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .sb-btn.primary { color: var(--accent); border-color: rgba(212,242,100,0.4); }
+  .sb-btn.primary:hover { background: rgba(212,242,100,0.06); }
+
+  .tpl-list { display: flex; flex-direction: column; gap: 6px; }
+  .tpl-row {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .tpl-info { min-width: 0; }
+  .tpl-name {
+    font-size: 0.75rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tpl-meta {
+    font-size: 0.58rem;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+  .tpl-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 0.9rem;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .tpl-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .tpl-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.06em;
+    padding: 3px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .tpl-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .tpl-btn.danger:hover { color: var(--red); border-color: var(--red); }
+
+  .tpl-empty {
+    text-align: center;
+    padding: 20px 10px;
+    color: var(--muted);
+    font-size: 0.65rem;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    line-height: 1.5;
   }
 
   /* ── SECTION HEADER ── */
@@ -216,9 +343,7 @@
     transition: background 0.15s, opacity 0.2s;
     animation: fadeUp 0.25s ease both;
   }
-  .bill-row.paid {
-    opacity: 0.45;
-  }
+  .bill-row.paid { opacity: 0.45; }
   .bill-row.overdue { border-color: rgba(255,92,92,0.35); }
   .bill-row.due-soon { border-color: rgba(242,199,106,0.35); }
 
@@ -290,7 +415,7 @@
   .bill-btn:hover { color: var(--accent); border-color: var(--accent); }
   .bill-btn.danger:hover { color: var(--red); border-color: var(--red); }
 
-  /* ── WEEKLY BUDGET ROW ── */
+  /* ── WEEKLY ROW ── */
   .week-row {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -368,12 +493,6 @@
   }
   .week-log-entry .log-del:hover { color: var(--red); }
 
-  .week-footer {
-    margin-top: 10px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
   .week-log-input {
     background: var(--surface2);
     border: 1px solid var(--border);
@@ -413,6 +532,7 @@
     align-items: center;
     justify-content: center;
     backdrop-filter: blur(4px);
+    padding: 20px;
   }
   .modal-overlay.open { display: flex; }
   .modal {
@@ -422,6 +542,8 @@
     padding: 28px 28px 24px;
     width: 100%;
     max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
     animation: fadeUp 0.2s ease both;
   }
   .modal h3 {
@@ -430,7 +552,14 @@
     font-weight: 300;
     font-size: 1.3rem;
     color: var(--text);
-    margin-bottom: 20px;
+    margin-bottom: 8px;
+  }
+  .modal-sub {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
   }
   .form-group { margin-bottom: 14px; }
   .form-group label {
@@ -440,6 +569,12 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     margin-bottom: 6px;
+  }
+  .form-group .label-hint {
+    color: var(--muted);
+    font-size: 0.55rem;
+    text-transform: none;
+    letter-spacing: 0.04em;
   }
   .form-group input, .form-group select {
     width: 100%;
@@ -526,6 +661,39 @@
 
   .log-form-wrap { display: none; }
   .log-form-wrap.open { display: flex; }
+
+  /* ── MOBILE ── */
+  @media (max-width: 900px) {
+    .layout {
+      grid-template-columns: 1fr;
+      padding: 20px 16px 100px;
+    }
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 88%;
+      max-width: 360px;
+      max-height: 100vh;
+      border-radius: 0;
+      border-left: 1px solid var(--border);
+      border-top: none; border-right: none; border-bottom: none;
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .template-toggle { display: inline-block; }
+    .topbar { padding: 14px 16px; gap: 10px; }
+    .topbar h1 { font-size: 1.2rem; }
+    .topbar-sub { display: none; }
+    .stat-value, .stat-input { font-size: 1.8rem; }
+    .bill-row { grid-template-columns: 24px 1fr auto; gap: 10px; padding: 12px 14px; }
+    .bill-row .bill-actions { grid-column: 1 / -1; justify-content: flex-end; margin-top: 4px; }
+    .week-header { grid-template-columns: 1fr auto; }
+    .week-header .bill-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  }
 </style>
 </head>
 <body>
@@ -533,6 +701,7 @@
 <div class="topbar">
   <h1>Budget</h1>
   <span class="topbar-sub">monthly overview</span>
+  <button class="template-toggle" id="template-toggle">template</button>
   <button class="reset-btn" id="reset-btn" title="wipe everything">reset all</button>
   <div class="month-ctrl">
     <button id="prev-month">← prev</button>
@@ -541,60 +710,77 @@
   </div>
 </div>
 
-<div class="container">
+<div class="layout">
 
-  <!-- ── SECTION 1: OVERVIEW ── -->
-  <div class="section">
-    <div class="section-head">
-      <span class="section-num">01</span>
-      <h2>Overview</h2>
-      <div class="rule"></div>
-    </div>
-    <div class="stat-grid">
-      <div class="stat highlight">
-        <div class="stat-label">Money I Have</div>
-        <div class="stat-input-wrap">
-          <input class="stat-input" id="money-have" type="number" placeholder="0.00" step="0.01">
+  <div class="container">
+    <!-- OVERVIEW -->
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">01</span>
+        <h2>Overview</h2>
+        <div class="rule"></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat highlight">
+          <div class="stat-label">Money I Have</div>
+          <div class="stat-input-wrap">
+            <input class="stat-input" id="money-have" type="number" placeholder="0.00" step="0.01">
+          </div>
+          <div class="stat-sub">manual · per month</div>
         </div>
-        <div class="stat-sub">tap to edit · auto-adjusts</div>
+        <div class="stat">
+          <div class="stat-label">Total Bills</div>
+          <div class="stat-value" id="total-bills">$0.00</div>
+          <div class="stat-sub">everything due this month</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Money To Make</div>
+          <div class="stat-value" id="money-to-make">$0.00</div>
+          <div class="stat-sub" id="money-to-make-sub">unpaid bills minus what you have</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Make Per Day</div>
+          <div class="stat-value" id="per-day">$0.00</div>
+          <div class="stat-sub" id="per-day-sub">to hit budget by target</div>
+        </div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Total Bills</div>
-        <div class="stat-value" id="total-bills">$0.00</div>
-        <div class="stat-sub">everything due this month</div>
+    </div>
+
+    <!-- BILLS -->
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">02</span>
+        <h2>Bills &amp; Expenses</h2>
+        <div class="rule"></div>
+        <button class="head-action" id="add-bill-btn">+ add bill</button>
       </div>
-      <div class="stat">
-        <div class="stat-label">Money To Make</div>
-        <div class="stat-value" id="money-to-make">$0.00</div>
-        <div class="stat-sub">bills minus what you have</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Make Per Day</div>
-        <div class="stat-value" id="per-day">$0.00</div>
-        <div class="stat-sub" id="per-day-sub">to hit budget by target</div>
+      <div class="bills-list" id="bills-list">
+        <div class="empty-state">no bills this month — add one above, or load from template</div>
       </div>
     </div>
   </div>
 
-  <!-- ── SECTION 2: BILLS ── -->
-  <div class="section">
-    <div class="section-head">
-      <span class="section-num">02</span>
-      <h2>Bills & Expenses</h2>
-      <div class="rule"></div>
-      <button class="head-action" id="add-bill-btn">+ add bill</button>
+  <!-- TEMPLATE SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <h2>Template</h2>
     </div>
-    <div class="bills-list" id="bills-list">
-      <div class="empty-state" id="empty-state">no bills added yet — hit + add bill to get started</div>
+    <div class="sidebar-sub">the master list. new months copy from here. changes don't touch past months.</div>
+    <div class="sidebar-actions">
+      <button class="sb-btn primary" id="tpl-add-btn">+ add</button>
+      <button class="sb-btn" id="tpl-apply-btn" title="overwrite this month with template">apply →</button>
     </div>
-  </div>
+    <div class="tpl-list" id="tpl-list"></div>
+  </aside>
 
 </div>
 
-<!-- ── ADD/EDIT BILL MODAL ── -->
+<!-- BILL MODAL (month-level OR template-level) -->
 <div class="modal-overlay" id="modal-overlay">
   <div class="modal">
     <h3 id="modal-title">Add a Bill</h3>
+    <div class="modal-sub" id="modal-sub">this month only</div>
+
     <div class="type-toggle">
       <button class="type-btn active" id="type-standard" onclick="setType('standard')">Standard</button>
       <button class="type-btn" id="type-weekly" onclick="setType('weekly')">Weekly Budget</button>
@@ -609,24 +795,51 @@
         <label>Amount ($)</label>
         <input type="number" id="f-amount" placeholder="0.00" step="0.01" min="0">
       </div>
-      <div class="form-group">
-        <label>Due Date <span style="color:var(--muted);font-size:0.55rem;">(this month, optional)</span></label>
+      <div class="form-group" id="f-due-group">
+        <label>Due Date <span class="label-hint">(optional)</span></label>
         <input type="date" id="f-due">
+      </div>
+      <div class="form-group" id="f-day-group" style="display:none;">
+        <label>Due Day of Month <span class="label-hint">(1–28 recommended)</span></label>
+        <input type="number" id="f-day" min="1" max="31" placeholder="1">
       </div>
     </div>
 
     <div class="form-fields-weekly" id="fields-weekly">
       <div class="form-group">
         <label>Name</label>
-        <input type="text" id="fw-name" placeholder="e.g. Groceries…">
+        <input type="text" id="fw-name" placeholder="e.g. Groceries Week 1…">
       </div>
       <div class="form-group">
         <label>Weekly Budget ($)</label>
         <input type="number" id="fw-budget" placeholder="100.00" step="0.01" min="0">
       </div>
-      <div class="form-group">
-        <label>First Friday of Range</label>
+      <div class="form-group" id="fw-range-group">
+        <label>Week Start Date</label>
         <input type="date" id="fw-start">
+        <div class="label-hint" style="margin-top:6px;">this row covers a 7-day window starting here</div>
+      </div>
+      <div class="form-group" id="fw-weeknum-group" style="display:none;">
+        <label>Week of Month <span class="label-hint">(1 = first week, 2 = second…)</span></label>
+        <select id="fw-weeknum">
+          <option value="1">1st week</option>
+          <option value="2">2nd week</option>
+          <option value="3">3rd week</option>
+          <option value="4">4th week</option>
+          <option value="5">5th week (if it exists)</option>
+        </select>
+        <div class="form-group" style="margin-top:14px;">
+          <label>Start Weekday</label>
+          <select id="fw-weekday">
+            <option value="5">Friday</option>
+            <option value="1">Monday</option>
+            <option value="2">Tuesday</option>
+            <option value="3">Wednesday</option>
+            <option value="4">Thursday</option>
+            <option value="6">Saturday</option>
+            <option value="0">Sunday</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -638,41 +851,176 @@
 </div>
 
 <script>
-// ── STATE ──────────────────────────────────────────────────────────
+/* ============================================================
+   STATE
+   ============================================================
+   state.template = master list. Each entry:
+     standard: { id, kind: 'standard', name, amount, dayOfMonth }
+     weekly:   { id, kind: 'weekly',   name, weeklyBudget, weekOfMonth, weekday }
+                   weekOfMonth = 1..5 ; weekday = 0(Sun)..6(Sat)
+
+   state.months[monthKey] = {
+     moneyHave: number,
+     seeded: bool,          // has template been stamped yet?
+     bills: [               // copies, fully independent of template
+       { id, kind:'standard', name, amount, due: 'YYYY-MM-DD'|null, paid: bool },
+       { id, kind:'weekly',   name, weeklyBudget,
+         startStr: 'YYYY-MM-DD',  // concrete week start in this month
+         endStr:   'YYYY-MM-DD',
+         logs: [{id,label,amount}],
+         checked: bool }
+     ]
+   }
+   ============================================================ */
+
 let state = {
-  moneyByMonth: {},
-  bills: [],
-  weekly: [],
+  template: [],
+  months: {},
   monthOffset: 0
 };
 
+const STORAGE_KEY = 'budget_v4';
+
 function loadState() {
   try {
+    const v4 = localStorage.getItem(STORAGE_KEY);
+    if (v4) { state = JSON.parse(v4); return; }
+    // migrate v3 → v4
     const v3 = localStorage.getItem('budget_v3');
-    if (v3) { state = JSON.parse(v3); return; }
+    if (v3) {
+      const old = JSON.parse(v3);
+      migrateV3(old);
+      saveState();
+      return;
+    }
+    // migrate v2 → v4
     const v2 = localStorage.getItem('budget_v2');
     if (v2) {
       const old = JSON.parse(v2);
-      const monthKey = monthKeyFromOffset(0);
-      state.moneyByMonth = { [monthKey]: old.moneyHave || 0 };
-      state.bills = (old.bills || []).map(b => ({
-        id: b.id,
-        name: b.name,
-        amount: b.amount,
-        dueDates: b.dueDate ? { [monthKey]: b.dueDate } : {},
-        paid: b.paid ? { [monthKey]: true } : {}
-      }));
-      state.weekly = old.weekly || [];
+      const k = monthKeyFromOffset(0);
+      state.months[k] = {
+        moneyHave: old.moneyHave || 0,
+        seeded: true,
+        bills: []
+      };
+      (old.bills || []).forEach(b => {
+        state.months[k].bills.push({
+          id: uid(),
+          kind: 'standard',
+          name: b.name,
+          amount: b.amount,
+          due: b.dueDate || null,
+          paid: !!b.paid
+        });
+        state.template.push({
+          id: uid(),
+          kind: 'standard',
+          name: b.name,
+          amount: b.amount,
+          dayOfMonth: b.dueDate ? parseDate(b.dueDate).getDate() : 1
+        });
+      });
       saveState();
     }
-  } catch(e) {}
-}
-function saveState() {
-  localStorage.setItem('budget_v3', JSON.stringify(state));
+  } catch(e) { console.error(e); }
 }
 
-// ── HELPERS ────────────────────────────────────────────────────────
+function migrateV3(old) {
+  // old: { moneyByMonth, bills:[{id,name,amount,dueDates,paid}], weekly:[{id,name,weeklyBudget,startFriday,weekData}] }
+  // 1) build template from bills + weekly definitions
+  (old.bills || []).forEach(b => {
+    // pick day-of-month from the earliest existing due date if any
+    let day = 1;
+    if (b.dueDates) {
+      const firstKey = Object.keys(b.dueDates).sort()[0];
+      if (firstKey) day = parseDate(b.dueDates[firstKey]).getDate();
+    }
+    state.template.push({
+      id: uid(),
+      kind: 'standard',
+      name: b.name,
+      amount: b.amount,
+      dayOfMonth: day
+    });
+  });
+  (old.weekly || []).forEach(w => {
+    const start = parseDate(w.startFriday);
+    state.template.push({
+      id: uid(),
+      kind: 'weekly',
+      name: w.name,
+      weeklyBudget: w.weeklyBudget,
+      weekOfMonth: getWeekOfMonth(start),
+      weekday: start.getDay()
+    });
+  });
+
+  // 2) build per-month copies from existing data so May etc stays put
+  const monthsSeen = new Set();
+  Object.keys(old.moneyByMonth || {}).forEach(k => monthsSeen.add(k));
+  (old.bills || []).forEach(b => {
+    Object.keys(b.dueDates || {}).forEach(k => monthsSeen.add(k));
+    Object.keys(b.paid || {}).forEach(k => monthsSeen.add(k));
+  });
+  (old.weekly || []).forEach(w => {
+    Object.keys(w.weekData || {}).forEach(startStr => {
+      const d = parseDate(startStr);
+      monthsSeen.add(`${d.getFullYear()}-${pad(d.getMonth()+1)}`);
+    });
+  });
+
+  monthsSeen.forEach(k => {
+    const [y, m] = k.split('-').map(Number);
+    const month = m - 1;
+    const year = y;
+    const mo = {
+      moneyHave: parseFloat(old.moneyByMonth?.[k]) || 0,
+      seeded: true,
+      bills: []
+    };
+    (old.bills || []).forEach(b => {
+      const due = b.dueDates?.[k] || null;
+      const paid = !!b.paid?.[k];
+      // only include the bill in months where it had data, OR every month if it had any date at all
+      if (due || paid || Object.keys(b.dueDates || {}).length > 0 || Object.keys(b.paid || {}).length > 0) {
+        mo.bills.push({
+          id: uid(),
+          kind: 'standard',
+          name: b.name,
+          amount: b.amount,
+          due: due,
+          paid: paid
+        });
+      }
+    });
+    (old.weekly || []).forEach(w => {
+      // for each weekData entry that falls in this month, add a row
+      Object.keys(w.weekData || {}).forEach(startStr => {
+        const d = parseDate(startStr);
+        if (d.getFullYear() === year && d.getMonth() === month) {
+          const end = new Date(d.getTime()); end.setDate(end.getDate() + 6);
+          mo.bills.push({
+            id: uid(),
+            kind: 'weekly',
+            name: w.name,
+            weeklyBudget: w.weeklyBudget,
+            startStr: startStr,
+            endStr: toDateStr(end),
+            logs: (w.weekData[startStr].logs || []).map(l => ({...l})),
+            checked: !!w.weekData[startStr].checked
+          });
+        }
+      });
+    });
+    state.months[k] = mo;
+  });
+}
+
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+/* ── HELPERS ───────────────────────────────────────────────── */
 function uid() { return Math.random().toString(36).slice(2,9); }
+function pad(n) { return String(n).padStart(2,'0'); }
 
 function getMonthYear() {
   const d = new Date();
@@ -682,394 +1030,387 @@ function getMonthYear() {
 }
 function monthKey() {
   const { month, year } = getMonthYear();
-  return `${year}-${String(month+1).padStart(2,'0')}`;
+  return `${year}-${pad(month+1)}`;
 }
 function monthKeyFromOffset(offset) {
   const d = new Date();
   d.setDate(1);
   d.setMonth(d.getMonth() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-}
-
-function getMoneyHave() {
-  return parseFloat(state.moneyByMonth[monthKey()]) || 0;
-}
-function setMoneyHave(v) {
-  state.moneyByMonth[monthKey()] = Math.round((parseFloat(v)||0) * 100) / 100;
-}
-function adjustMoney(delta) {
-  const k = monthKey();
-  const cur = parseFloat(state.moneyByMonth[k]) || 0;
-  state.moneyByMonth[k] = Math.round((cur + delta) * 100) / 100;
-  const el = document.getElementById('money-have');
-  if (el) el.value = state.moneyByMonth[k] || '';
-}
-
-function fmt$(n) {
-  const neg = n < 0;
-  return (neg ? '-$' : '$') + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
 }
 
 function parseDate(s) {
   const [y,m,d] = s.split('-').map(Number);
   return new Date(y, m-1, d);
 }
-function pad(n) { return String(n).padStart(2,'0'); }
 function toDateStr(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
 
-function formatRange(start, end) {
-  const s = parseDate(start);
-  const e = parseDate(end);
+function fmt$(n) {
+  const neg = n < 0;
+  return (neg ? '-$' : '$') + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function getWeekOfMonth(date) {
+  // returns 1..5: which Nth occurrence of this weekday is this within its month
+  return Math.ceil(date.getDate() / 7);
+}
+function getNthWeekdayOfMonth(year, month, weekday, nth) {
+  // returns a Date for the Nth (1..5) `weekday` (0=Sun..6=Sat) in month/year, or null if it doesn't exist
+  const first = new Date(year, month, 1);
+  const firstWeekday = first.getDay();
+  let offset = (weekday - firstWeekday + 7) % 7;
+  const day = 1 + offset + (nth - 1) * 7;
+  const result = new Date(year, month, day);
+  if (result.getMonth() !== month) return null;
+  return result;
+}
+function formatRange(startStr, endStr) {
+  const s = parseDate(startStr), e = parseDate(endStr);
   const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return `${mo[s.getMonth()]} ${s.getDate()} – ${mo[e.getMonth()]} ${e.getDate()}`;
 }
-function formatDue(dateStr) {
-  const d = parseDate(dateStr);
+function formatDue(s) {
+  const d = parseDate(s);
   const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return `${mo[d.getMonth()]} ${d.getDate()}`;
 }
-function daysBetween(dateStr) {
+function daysBetween(s) {
   const today = new Date(); today.setHours(0,0,0,0);
-  const d = parseDate(dateStr);
-  return Math.round((d - today) / 86400000);
+  return Math.round((parseDate(s) - today) / 86400000);
 }
 
-function generateWeeks(startFriday, month, year) {
-  const weeks = [];
-  const monthStart = new Date(year, month, 1);
-  const monthEnd   = new Date(year, month + 1, 0);
-  let cur = parseDate(startFriday);
-  while (cur <= monthEnd) {
-    const end = new Date(cur.getTime());
-    end.setDate(end.getDate() + 6);
-    if (end >= monthStart) {
-      weeks.push({ startStr: toDateStr(cur), endStr: toDateStr(end) });
-    }
-    const next = new Date(cur.getTime());
-    next.setDate(next.getDate() + 7);
-    cur = next;
+/* ── MONTH ACCESS ──────────────────────────────────────────── */
+function ensureMonth() {
+  const k = monthKey();
+  if (!state.months[k]) {
+    // first time this month is touched — stamp the template into it
+    const { month, year } = getMonthYear();
+    const newMonth = { moneyHave: 0, seeded: true, bills: [] };
+    state.template.forEach(t => newMonth.bills.push(materializeTemplateRow(t, year, month)));
+    state.months[k] = newMonth;
+    saveState();
   }
-  return weeks;
+  return state.months[k];
 }
 
-// ── PER-BILL ACCESS HELPERS ────────────────────────────────────────
-function getBillDue(b) {
-  return b.dueDates?.[monthKey()] || null;
-}
-function setBillDue(b, dateStr) {
-  if (!b.dueDates) b.dueDates = {};
-  if (dateStr) b.dueDates[monthKey()] = dateStr;
-  else delete b.dueDates[monthKey()];
-}
-function isBillPaid(b) {
-  return !!b.paid?.[monthKey()];
-}
-function setBillPaid(b, paid) {
-  if (!b.paid) b.paid = {};
-  if (paid) b.paid[monthKey()] = true;
-  else delete b.paid[monthKey()];
+function materializeTemplateRow(t, year, month) {
+  if (t.kind === 'standard') {
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    const day = Math.min(Math.max(parseInt(t.dayOfMonth)||1, 1), lastDay);
+    const dueDate = new Date(year, month, day);
+    return {
+      id: uid(),
+      kind: 'standard',
+      name: t.name,
+      amount: parseFloat(t.amount) || 0,
+      due: toDateStr(dueDate),
+      paid: false
+    };
+  } else {
+    const start = getNthWeekdayOfMonth(year, month, parseInt(t.weekday), parseInt(t.weekOfMonth));
+    if (!start) return null;
+    const end = new Date(start.getTime()); end.setDate(end.getDate() + 6);
+    return {
+      id: uid(),
+      kind: 'weekly',
+      name: t.name,
+      weeklyBudget: parseFloat(t.weeklyBudget) || 0,
+      startStr: toDateStr(start),
+      endStr: toDateStr(end),
+      logs: [],
+      checked: false
+    };
+  }
 }
 
-// ── OVERVIEW CALC ──────────────────────────────────────────────────
+/* ── CALC ──────────────────────────────────────────────────── */
+function workDaysUntil(targetDate) {
+  // counts Mon-Sat (skips Sundays) between today (inclusive of next workday) and target (inclusive)
+  const today = new Date(); today.setHours(0,0,0,0);
+  if (targetDate < today) return 0;
+  let count = 0;
+  let cur = new Date(today.getTime());
+  while (cur <= targetDate) {
+    if (cur.getDay() !== 0) count++;
+    cur.setDate(cur.getDate() + 1);
+  }
+  // we're effectively counting today onwards; if today is the target and it's Sunday, count=0
+  return count;
+}
+
 function calcTotals() {
+  const m = ensureMonth();
   const { month, year } = getMonthYear();
-  const have = getMoneyHave();
 
-  // total bills = every standard bill + every weekly cap, paid or not
+  // Total Bills = every bill's full amount or weekly cap, regardless of paid/spent
   let totalBills = 0;
-  state.bills.forEach(b => {
-    totalBills += parseFloat(b.amount) || 0;
+  let unpaidRemaining = 0; // for money-to-make: unpaid standards + unspent weekly remaining
+  m.bills.forEach(b => {
+    if (b.kind === 'standard') {
+      const amt = parseFloat(b.amount) || 0;
+      totalBills += amt;
+      if (!b.paid) unpaidRemaining += amt;
+    } else {
+      const cap = parseFloat(b.weeklyBudget) || 0;
+      totalBills += cap;
+      if (!b.checked) {
+        const spent = (b.logs || []).reduce((s,l) => s + (parseFloat(l.amount)||0), 0);
+        unpaidRemaining += Math.max(cap - spent, 0);
+      }
+    }
   });
-  state.weekly.forEach(w => {
-    const weeks = generateWeeks(w.startFriday, month, year);
-    totalBills += weeks.length * (parseFloat(w.weeklyBudget) || 0);
-  });
+
+  const have = parseFloat(m.moneyHave) || 0;
+  const moneyToMake = Math.max(unpaidRemaining - have, 0);
 
   document.getElementById('total-bills').textContent = fmt$(totalBills);
-
-  // target date = 7 days before end of month
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  const targetDay = lastDay - 7;
-  const targetDate = new Date(year, month, targetDay);
-  const today = new Date(); today.setHours(0,0,0,0);
-  const daysLeft = Math.round((targetDate - today) / 86400000);
-
-  const shortfall = totalBills - have;
-  const moneyToMake = Math.max(shortfall, 0);
   document.getElementById('money-to-make').textContent = fmt$(moneyToMake);
 
-  let perDay = 0;
-  if (daysLeft > 0 && shortfall > 0) {
-    perDay = shortfall / daysLeft;
-  }
+  // target = last day of month - 7
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  const targetDate = new Date(year, month, Math.max(lastDay - 7, 1));
+  const today = new Date(); today.setHours(0,0,0,0);
 
+  const workDays = workDaysUntil(targetDate);
+  let perDay = 0;
+  if (workDays > 0 && moneyToMake > 0) perDay = moneyToMake / workDays;
   document.getElementById('per-day').textContent = fmt$(perDay);
 
   const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const targetLabel = `${mo[targetDate.getMonth()]} ${targetDate.getDate()}`;
-  let subText;
-  if (daysLeft > 0) {
-    subText = `${daysLeft} day${daysLeft === 1 ? '' : 's'} until ${targetLabel}`;
-  } else if (daysLeft === 0) {
-    subText = `target is today (${targetLabel})`;
-  } else {
-    subText = `target ${targetLabel} has passed`;
-  }
-  document.getElementById('per-day-sub').textContent = subText;
+  let sub;
+  if (targetDate < today) sub = `target ${targetLabel} has passed`;
+  else if (workDays === 0) sub = `target is today (${targetLabel})`;
+  else sub = `${workDays} work day${workDays===1?'':'s'} until ${targetLabel} (excl. Sundays)`;
+  document.getElementById('per-day-sub').textContent = sub;
+
+  document.getElementById('money-to-make-sub').textContent =
+    `${fmt$(unpaidRemaining)} unpaid · ${fmt$(have)} on hand`;
 }
 
-// ── RENDER ────────────────────────────────────────────────────────
+/* ── RENDER ────────────────────────────────────────────────── */
 function render() {
   const { month, year } = getMonthYear();
-  const mo = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  document.getElementById('month-label').textContent = `${mo[month]} ${year}`;
+  const moNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('month-label').textContent = `${moNames[month]} ${year}`;
 
-  const haveInput = document.getElementById('money-have');
-  haveInput.value = getMoneyHave() || '';
+  const m = ensureMonth();
 
-  const today = new Date(); today.setHours(0,0,0,0);
-  const list = document.getElementById('bills-list');
+  document.getElementById('money-have').value = m.moneyHave || '';
 
-  let rows = [];
-
-  state.bills.forEach(b => {
-    const due = getBillDue(b);
-    const sortDate = due ? parseDate(due) : new Date(year, month, 32);
-    rows.push({ sortDate, type: 'standard', data: b });
-  });
-
-  state.weekly.forEach(w => {
-    const weeks = generateWeeks(w.startFriday, month, year);
-    weeks.forEach((wk, idx) => {
-      const start = parseDate(wk.startStr);
-      const end   = parseDate(wk.endStr);
-      const monthStart = new Date(year, month, 1);
-      const monthEndD  = new Date(year, month+1, 0);
-      if (start <= monthEndD && end >= monthStart) {
-        rows.push({ sortDate: start, type: 'weekly', data: w, wk, weekIdx: idx });
-      }
-    });
-  });
-
-  rows.sort((a, b) => a.sortDate - b.sortDate);
-
-  let html = '';
-  if (rows.length === 0) {
-    html = '<div class="empty-state">no bills added yet — hit + add bill to get started</div>';
-  }
-
-  const seenWeeklyIds = new Set();
-  rows.forEach(row => {
-    if (row.type === 'standard') {
-      html += renderStandardBill(row.data, today);
-    } else {
-      const isFirst = !seenWeeklyIds.has(row.data.id);
-      seenWeeklyIds.add(row.data.id);
-      html += renderWeeklyRow(row.data, row.wk, today, isFirst);
-    }
-  });
-
-  list.innerHTML = html;
+  renderBills(m);
+  renderTemplate();
   calcTotals();
 }
 
-function renderStandardBill(b, today) {
-  const paid = isBillPaid(b);
-  const due = getBillDue(b);
-  let statusClass = '';
-  let statusTag = '';
-  let dueLine = '';
-
-  if (paid) {
-    statusClass = 'paid';
-    statusTag = '<span class="tag-paid">paid</span>';
-    dueLine = due ? `due ${formatDue(due)} &nbsp; ${statusTag}` : statusTag;
-  } else if (due) {
-    const days = daysBetween(due);
-    dueLine = `due ${formatDue(due)}`;
-    if (days < 0) {
-      statusClass = 'overdue';
-      statusTag = `<span class="tag-overdue">overdue by ${Math.abs(days)}d</span>`;
-    } else if (days <= 5) {
-      statusClass = 'due-soon';
-      statusTag = `<span class="tag-soon">due in ${days}d</span>`;
-    }
-    if (statusTag) dueLine += ` &nbsp; ${statusTag}`;
-  } else {
-    dueLine = '<span style="color:var(--muted)">no due date</span>';
+function renderBills(m) {
+  const list = document.getElementById('bills-list');
+  if (!m.bills.length) {
+    list.innerHTML = '<div class="empty-state">no bills this month — hit + add bill, or apply template →</div>';
+    return;
   }
 
-  return `
-  <div class="bill-row ${statusClass}" data-id="${b.id}">
-    <div class="bill-check ${paid ? 'checked' : ''}" onclick="togglePaid('${b.id}')"></div>
-    <div class="bill-info">
-      <div class="bill-name">${esc(b.name)}</div>
-      <div class="bill-meta">${dueLine}</div>
-    </div>
-    <div class="bill-amount">${fmt$(b.amount)}</div>
-    <div class="bill-actions">
-      <button class="bill-btn" onclick="editBill('${b.id}')">edit</button>
-      <button class="bill-btn danger" onclick="deleteBill('${b.id}')">remove</button>
-    </div>
-  </div>`;
+  // sort by date
+  const today = new Date(); today.setHours(0,0,0,0);
+  const sorted = [...m.bills].sort((a,b) => {
+    const da = a.kind === 'standard' ? (a.due ? parseDate(a.due) : new Date(8640000000000000)) : parseDate(a.startStr);
+    const db = b.kind === 'standard' ? (b.due ? parseDate(b.due) : new Date(8640000000000000)) : parseDate(b.startStr);
+    return da - db;
+  });
+
+  list.innerHTML = sorted.map(b =>
+    b.kind === 'standard' ? renderStandard(b, today) : renderWeekly(b, today)
+  ).join('');
 }
 
-function renderWeeklyRow(w, wk, today, isFirst) {
-  const end = parseDate(wk.endStr);
+function renderStandard(b, today) {
+  let statusClass = '';
+  let metaLine = '';
+  if (b.paid) {
+    statusClass = 'paid';
+    metaLine = b.due ? `due ${formatDue(b.due)} &nbsp; <span class="tag-paid">paid</span>` : '<span class="tag-paid">paid</span>';
+  } else if (b.due) {
+    const days = daysBetween(b.due);
+    metaLine = `due ${formatDue(b.due)}`;
+    if (days < 0) { statusClass = 'overdue'; metaLine += ` &nbsp; <span class="tag-overdue">overdue by ${Math.abs(days)}d</span>`; }
+    else if (days <= 5) { statusClass = 'due-soon'; metaLine += ` &nbsp; <span class="tag-soon">due in ${days}d</span>`; }
+  } else {
+    metaLine = '<span style="color:var(--muted)">no due date</span>';
+  }
+  return `
+    <div class="bill-row ${statusClass}">
+      <div class="bill-check ${b.paid?'checked':''}" onclick="togglePaid('${b.id}')"></div>
+      <div class="bill-info">
+        <div class="bill-name">${esc(b.name)}</div>
+        <div class="bill-meta">${metaLine}</div>
+      </div>
+      <div class="bill-amount">${fmt$(b.amount)}</div>
+      <div class="bill-actions">
+        <button class="bill-btn" onclick="editBill('${b.id}')">edit</button>
+        <button class="bill-btn danger" onclick="deleteBill('${b.id}')">remove</button>
+      </div>
+    </div>`;
+}
+
+function renderWeekly(b, today) {
+  const end = parseDate(b.endStr);
   const isPast = end < today;
-
-  if (!w.weekData) w.weekData = {};
-  if (!w.weekData[wk.startStr]) w.weekData[wk.startStr] = { logs: [], checked: false };
-  const wd = w.weekData[wk.startStr];
-
-  const spent = wd.logs.reduce((s, l) => s + (parseFloat(l.amount)||0), 0);
-  const cap = parseFloat(w.weeklyBudget) || 0;
+  const spent = (b.logs || []).reduce((s,l) => s + (parseFloat(l.amount)||0), 0);
+  const cap = parseFloat(b.weeklyBudget) || 0;
   const remaining = cap - spent;
   const pct = cap > 0 ? Math.min(spent / cap, 1) * 100 : 0;
-  const isChecked = !!wd.checked;
+  const barClass = pct >= 100 ? 'over' : pct >= 75 ? 'warn' : '';
+  const remClass = remaining < 0 ? 'over' : remaining < cap * 0.25 ? 'warn' : 'ok';
+  const rowClass = b.checked ? 'week-past' : remaining < 0 ? 'week-over' : isPast ? 'week-past' : '';
 
-  let barClass = pct >= 100 ? 'over' : pct >= 75 ? 'warn' : '';
-  let remClass = remaining < 0 ? 'over' : remaining < cap * 0.25 ? 'warn' : 'ok';
-  let rowClass = isChecked ? 'week-done' : remaining < 0 ? 'week-over' : isPast ? 'week-past' : '';
-
-  const logsHtml = wd.logs.map(l => `
+  const logsHtml = (b.logs || []).map(l => `
     <div class="week-log-entry">
       <span>${esc(l.label || 'purchase')}</span>
       <span style="display:flex;align-items:center;gap:8px;">
         <span>${fmt$(l.amount)}</span>
-        <button class="log-del" onclick="deleteLog('${w.id}','${wk.startStr}','${l.id}')">✕</button>
+        <button class="log-del" onclick="deleteLog('${b.id}','${l.id}')">✕</button>
       </span>
     </div>`).join('');
 
+  const safeId = b.id.replace(/[^a-z0-9]/gi,'');
   return `
-  <div class="week-row ${rowClass}" style="${isChecked ? 'opacity:0.45' : ''}">
-    <div class="week-header">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div class="bill-check ${isChecked ? 'checked' : ''}"
-          onclick="toggleWeekCheck('${w.id}','${wk.startStr}')"
-          title="mark week as done">
+    <div class="week-row ${rowClass}" style="${b.checked?'opacity:0.45':''}">
+      <div class="week-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="bill-check ${b.checked?'checked':''}"
+            onclick="toggleWeekCheck('${b.id}')"
+            title="mark week as done"></div>
+          <div>
+            <div class="week-name" style="${b.checked?'text-decoration:line-through;color:var(--muted)':''}">${esc(b.name)}</div>
+            <div class="week-range">${formatRange(b.startStr, b.endStr)}</div>
+          </div>
         </div>
-        <div>
-          <div class="week-name" style="${isChecked ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(w.name)}</div>
-          <div class="week-range">${formatRange(wk.startStr, wk.endStr)}</div>
+        <div class="week-totals">
+          <div class="week-spent">${fmt$(spent)} <span style="color:var(--muted);font-size:0.75rem;">/ ${fmt$(cap)}</span></div>
+          <div class="week-remaining ${remClass}">${remaining >= 0 ? fmt$(remaining)+' left' : fmt$(Math.abs(remaining))+' over'}</div>
+        </div>
+        <div class="bill-actions">
+          <button class="bill-btn" onclick="toggleLogForm('${b.id}')">+ log</button>
+          <button class="bill-btn" onclick="editBill('${b.id}')">edit</button>
+          <button class="bill-btn danger" onclick="deleteBill('${b.id}')">remove</button>
         </div>
       </div>
-      <div class="week-totals">
-        <div class="week-spent">${fmt$(spent)} <span style="color:var(--muted);font-size:0.75rem;">/ ${fmt$(cap)}</span></div>
-        <div class="week-remaining ${remClass}">${remaining >= 0 ? fmt$(remaining) + ' left' : fmt$(Math.abs(remaining)) + ' over'}</div>
+      <div class="week-bar-wrap">
+        <div class="week-bar ${barClass}" style="width:${pct}%"></div>
       </div>
-      <div class="bill-actions">
-        <button class="bill-btn" onclick="toggleLogForm('${w.id}','${wk.startStr}')">+ log</button>
-        <button class="bill-btn" onclick="editWeekly('${w.id}')">edit</button>
-        <button class="bill-btn danger" onclick="deleteWeekly('${w.id}')">remove</button>
+      ${(b.logs||[]).length ? `<div class="week-logs">${logsHtml}</div>` : ''}
+      <div class="log-form-wrap" id="logform-${safeId}" style="margin-top:10px;gap:6px;">
+        <input class="week-log-label" id="loglabel-${safeId}" placeholder="note (optional)">
+        <input class="week-log-input" id="logamt-${safeId}" type="number" placeholder="$0.00" step="0.01" min="0">
+        <button class="bill-btn" onclick="addLog('${b.id}')">add</button>
       </div>
-    </div>
-    <div class="week-bar-wrap">
-      <div class="week-bar ${barClass}" style="width:${pct}%"></div>
-    </div>
-    ${wd.logs.length > 0 ? `<div class="week-logs">${logsHtml}</div>` : ''}
-    <div class="log-form-wrap" id="logform-${w.id}-${wk.startStr.replace(/-/g,'')}" style="margin-top:10px;gap:6px;">
-      <input class="week-log-label" id="loglabel-${w.id}-${wk.startStr.replace(/-/g,'')}" placeholder="note (optional)">
-      <input class="week-log-input" id="logamt-${w.id}-${wk.startStr.replace(/-/g,'')}" type="number" placeholder="$0.00" step="0.01" min="0">
-      <button class="bill-btn" onclick="addLog('${w.id}','${wk.startStr}')">add</button>
-    </div>
-  </div>`;
+    </div>`;
 }
 
-// ── ACTIONS ───────────────────────────────────────────────────────
-function togglePaid(id) {
-  const b = state.bills.find(x => x.id === id);
-  if (!b) return;
-  const amt = parseFloat(b.amount) || 0;
-  const wasPaid = isBillPaid(b);
-  if (!wasPaid) {
-    setBillPaid(b, true);
-    adjustMoney(-amt);
-  } else {
-    setBillPaid(b, false);
-    adjustMoney(amt);
+/* ── TEMPLATE RENDER ───────────────────────────────────────── */
+function renderTemplate() {
+  const el = document.getElementById('tpl-list');
+  if (!state.template.length) {
+    el.innerHTML = '<div class="tpl-empty">no template yet.<br>+ add to build the master list.</div>';
+    return;
   }
+  el.innerHTML = state.template.map(t => {
+    if (t.kind === 'standard') {
+      return `
+        <div class="tpl-row">
+          <div class="tpl-info">
+            <div class="tpl-name">${esc(t.name)}</div>
+            <div class="tpl-meta">day ${t.dayOfMonth} of month · standard</div>
+          </div>
+          <div class="tpl-amount">${fmt$(t.amount)}</div>
+          <div class="tpl-actions">
+            <button class="tpl-btn" onclick="editTemplate('${t.id}')">edit</button>
+            <button class="tpl-btn danger" onclick="deleteTemplate('${t.id}')">remove</button>
+          </div>
+        </div>`;
+    } else {
+      const weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const wk = ['1st','2nd','3rd','4th','5th'][t.weekOfMonth - 1] || `${t.weekOfMonth}th`;
+      return `
+        <div class="tpl-row">
+          <div class="tpl-info">
+            <div class="tpl-name">${esc(t.name)}</div>
+            <div class="tpl-meta">${wk} ${weekdays[t.weekday]} of month · weekly</div>
+          </div>
+          <div class="tpl-amount">${fmt$(t.weeklyBudget)}</div>
+          <div class="tpl-actions">
+            <button class="tpl-btn" onclick="editTemplate('${t.id}')">edit</button>
+            <button class="tpl-btn danger" onclick="deleteTemplate('${t.id}')">remove</button>
+          </div>
+        </div>`;
+    }
+  }).join('');
+}
+
+/* ── MONTH ACTIONS ─────────────────────────────────────────── */
+function togglePaid(id) {
+  const m = ensureMonth();
+  const b = m.bills.find(x => x.id === id);
+  if (!b) return;
+  b.paid = !b.paid;
   saveState(); render();
 }
 
 function deleteBill(id) {
-  const b = state.bills.find(x => x.id === id);
+  const m = ensureMonth();
+  const b = m.bills.find(x => x.id === id);
   if (!b) return;
-  if (!confirm(`Remove "${b.name}" from all months?`)) return;
-  if (isBillPaid(b)) {
-    adjustMoney(parseFloat(b.amount) || 0);
-  }
-  state.bills = state.bills.filter(x => x.id !== id);
+  if (!confirm(`Remove "${b.name}" from this month?\n(other months are unaffected)`)) return;
+  m.bills = m.bills.filter(x => x.id !== id);
   saveState(); render();
 }
 
-function deleteWeekly(id) {
-  const w = state.weekly.find(x => x.id === id);
-  if (!w) return;
-  if (!confirm(`Remove "${w.name}" and all its weekly data?`)) return;
-  const { month, year } = getMonthYear();
-  const weeksThisMonth = generateWeeks(w.startFriday, month, year);
-  let refund = 0;
-  weeksThisMonth.forEach(wk => {
-    const wd = w.weekData?.[wk.startStr];
-    if (wd) (wd.logs || []).forEach(l => { refund += parseFloat(l.amount) || 0; });
-  });
-  if (refund > 0) adjustMoney(refund);
-  state.weekly = state.weekly.filter(x => x.id !== id);
+function toggleWeekCheck(id) {
+  const m = ensureMonth();
+  const b = m.bills.find(x => x.id === id);
+  if (!b) return;
+  b.checked = !b.checked;
   saveState(); render();
 }
 
-function toggleWeekCheck(wid, startStr) {
-  const w = state.weekly.find(x => x.id === wid);
-  if (!w) return;
-  if (!w.weekData) w.weekData = {};
-  if (!w.weekData[startStr]) w.weekData[startStr] = { logs: [] };
-  const wd = w.weekData[startStr];
-  wd.checked = !wd.checked;
-  saveState(); render();
-}
-
-function toggleLogForm(wid, startStr) {
-  const key = `${wid}-${startStr.replace(/-/g,'')}`;
-  const el = document.getElementById('logform-' + key);
+function toggleLogForm(id) {
+  const safeId = id.replace(/[^a-z0-9]/gi,'');
+  const el = document.getElementById('logform-' + safeId);
   if (el) el.classList.toggle('open');
 }
 
-function addLog(wid, startStr) {
-  const key = `${wid}-${startStr.replace(/-/g,'')}`;
-  const amtEl = document.getElementById('logamt-' + key);
-  const lblEl = document.getElementById('loglabel-' + key);
-  const amt = parseFloat(amtEl?.value);
+function addLog(id) {
+  const m = ensureMonth();
+  const b = m.bills.find(x => x.id === id);
+  if (!b) return;
+  const safeId = id.replace(/[^a-z0-9]/gi,'');
+  const amt = parseFloat(document.getElementById('logamt-' + safeId)?.value);
   if (!amt || amt <= 0) return;
-  const label = lblEl?.value.trim() || 'purchase';
-
-  const w = state.weekly.find(x => x.id === wid);
-  if (!w) return;
-  if (!w.weekData) w.weekData = {};
-  if (!w.weekData[startStr]) w.weekData[startStr] = { logs: [] };
-  w.weekData[startStr].logs.push({ id: uid(), label, amount: amt });
-  adjustMoney(-amt);
+  const label = (document.getElementById('loglabel-' + safeId)?.value || '').trim() || 'purchase';
+  if (!b.logs) b.logs = [];
+  b.logs.push({ id: uid(), label, amount: amt });
   saveState(); render();
 }
 
-function deleteLog(wid, startStr, lid) {
-  const w = state.weekly.find(x => x.id === wid);
-  if (!w || !w.weekData?.[startStr]) return;
-  const log = w.weekData[startStr].logs.find(l => l.id === lid);
-  if (log) {
-    adjustMoney(parseFloat(log.amount) || 0);
-  }
-  w.weekData[startStr].logs = w.weekData[startStr].logs.filter(l => l.id !== lid);
+function deleteLog(billId, logId) {
+  const m = ensureMonth();
+  const b = m.bills.find(x => x.id === billId);
+  if (!b) return;
+  b.logs = (b.logs || []).filter(l => l.id !== logId);
   saveState(); render();
 }
 
-// ── MODAL (add + edit) ─────────────────────────────────────────────
+/* ── MODAL ─────────────────────────────────────────────────── */
 let currentType = 'standard';
-let editingId = null;
-let editingKind = null;
+let editingBillId = null;
+let editingTemplateId = null;
+let modalMode = 'month'; // 'month' or 'template'
 
 function setType(t) {
-  if (editingId) return;
+  if (editingBillId || editingTemplateId) return;
   currentType = t;
   document.getElementById('type-standard').classList.toggle('active', t === 'standard');
   document.getElementById('type-weekly').classList.toggle('active', t === 'weekly');
@@ -1077,154 +1418,275 @@ function setType(t) {
   document.getElementById('fields-weekly').classList.toggle('active', t === 'weekly');
 }
 
-function openAddModal() {
-  editingId = null; editingKind = null;
+function configureModalFields() {
+  // month mode = concrete date inputs. template mode = day-of-month / week-of-month.
+  const dueDateGroup = document.getElementById('f-due-group');
+  const dayGroup = document.getElementById('f-day-group');
+  const rangeGroup = document.getElementById('fw-range-group');
+  const weeknumGroup = document.getElementById('fw-weeknum-group');
+  if (modalMode === 'template') {
+    dueDateGroup.style.display = 'none';
+    dayGroup.style.display = 'block';
+    rangeGroup.style.display = 'none';
+    weeknumGroup.style.display = 'block';
+  } else {
+    dueDateGroup.style.display = 'block';
+    dayGroup.style.display = 'none';
+    rangeGroup.style.display = 'block';
+    weeknumGroup.style.display = 'none';
+  }
+}
+
+function openAddMonthModal() {
+  editingBillId = null; editingTemplateId = null;
+  modalMode = 'month';
   document.getElementById('modal-title').textContent = 'Add a Bill';
+  document.getElementById('modal-sub').textContent = 'this month only';
   document.getElementById('modal-save').textContent = 'Add Bill';
   document.getElementById('type-standard').disabled = false;
   document.getElementById('type-weekly').disabled = false;
   setType('standard');
+  configureModalFields();
   ['f-name','f-amount','fw-name','fw-budget'].forEach(id => document.getElementById(id).value = '');
-  const todayStr = toDateStr(new Date());
-  document.getElementById('f-due').value = todayStr;
-  document.getElementById('fw-start').value = todayStr;
+  const today = toDateStr(new Date());
+  document.getElementById('f-due').value = today;
+  document.getElementById('fw-start').value = today;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openAddTemplateModal() {
+  editingBillId = null; editingTemplateId = null;
+  modalMode = 'template';
+  document.getElementById('modal-title').textContent = 'Add to Template';
+  document.getElementById('modal-sub').textContent = 'recurring · stamps onto new months';
+  document.getElementById('modal-save').textContent = 'Add to Template';
+  document.getElementById('type-standard').disabled = false;
+  document.getElementById('type-weekly').disabled = false;
+  setType('standard');
+  configureModalFields();
+  ['f-name','f-amount','fw-name','fw-budget'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-day').value = 1;
+  document.getElementById('fw-weeknum').value = 1;
+  document.getElementById('fw-weekday').value = 5;
   document.getElementById('modal-overlay').classList.add('open');
 }
 
 function editBill(id) {
-  const b = state.bills.find(x => x.id === id);
+  const m = ensureMonth();
+  const b = m.bills.find(x => x.id === id);
   if (!b) return;
-  editingId = id; editingKind = 'standard';
-  document.getElementById('modal-title').textContent = 'Edit Bill';
+  editingBillId = id; editingTemplateId = null;
+  modalMode = 'month';
+  document.getElementById('modal-title').textContent = b.kind === 'standard' ? 'Edit Bill' : 'Edit Weekly Budget';
+  document.getElementById('modal-sub').textContent = 'this month only';
   document.getElementById('modal-save').textContent = 'Save Changes';
   document.getElementById('type-standard').disabled = true;
   document.getElementById('type-weekly').disabled = true;
-  setType('standard');
-  document.getElementById('type-standard').classList.add('active');
-  document.getElementById('type-weekly').classList.remove('active');
-  document.getElementById('fields-standard').classList.add('active');
-  document.getElementById('fields-weekly').classList.remove('active');
-  document.getElementById('f-name').value = b.name;
-  document.getElementById('f-amount').value = b.amount;
-  document.getElementById('f-due').value = getBillDue(b) || '';
+  configureModalFields();
+  if (b.kind === 'standard') {
+    document.getElementById('type-standard').classList.add('active');
+    document.getElementById('type-weekly').classList.remove('active');
+    document.getElementById('fields-standard').classList.add('active');
+    document.getElementById('fields-weekly').classList.remove('active');
+    document.getElementById('f-name').value = b.name;
+    document.getElementById('f-amount').value = b.amount;
+    document.getElementById('f-due').value = b.due || '';
+  } else {
+    document.getElementById('type-standard').classList.remove('active');
+    document.getElementById('type-weekly').classList.add('active');
+    document.getElementById('fields-standard').classList.remove('active');
+    document.getElementById('fields-weekly').classList.add('active');
+    document.getElementById('fw-name').value = b.name;
+    document.getElementById('fw-budget').value = b.weeklyBudget;
+    document.getElementById('fw-start').value = b.startStr;
+  }
   document.getElementById('modal-overlay').classList.add('open');
 }
 
-function editWeekly(id) {
-  const w = state.weekly.find(x => x.id === id);
-  if (!w) return;
-  editingId = id; editingKind = 'weekly';
-  document.getElementById('modal-title').textContent = 'Edit Weekly Budget';
+function editTemplate(id) {
+  const t = state.template.find(x => x.id === id);
+  if (!t) return;
+  editingTemplateId = id; editingBillId = null;
+  modalMode = 'template';
+  document.getElementById('modal-title').textContent = 'Edit Template Entry';
+  document.getElementById('modal-sub').textContent = 'recurring · stamps onto new months';
   document.getElementById('modal-save').textContent = 'Save Changes';
   document.getElementById('type-standard').disabled = true;
   document.getElementById('type-weekly').disabled = true;
-  document.getElementById('type-standard').classList.remove('active');
-  document.getElementById('type-weekly').classList.add('active');
-  document.getElementById('fields-standard').classList.remove('active');
-  document.getElementById('fields-weekly').classList.add('active');
-  document.getElementById('fw-name').value = w.name;
-  document.getElementById('fw-budget').value = w.weeklyBudget;
-  document.getElementById('fw-start').value = w.startFriday;
+  configureModalFields();
+  if (t.kind === 'standard') {
+    document.getElementById('type-standard').classList.add('active');
+    document.getElementById('type-weekly').classList.remove('active');
+    document.getElementById('fields-standard').classList.add('active');
+    document.getElementById('fields-weekly').classList.remove('active');
+    document.getElementById('f-name').value = t.name;
+    document.getElementById('f-amount').value = t.amount;
+    document.getElementById('f-day').value = t.dayOfMonth;
+  } else {
+    document.getElementById('type-standard').classList.remove('active');
+    document.getElementById('type-weekly').classList.add('active');
+    document.getElementById('fields-standard').classList.remove('active');
+    document.getElementById('fields-weekly').classList.add('active');
+    document.getElementById('fw-name').value = t.name;
+    document.getElementById('fw-budget').value = t.weeklyBudget;
+    document.getElementById('fw-weeknum').value = t.weekOfMonth;
+    document.getElementById('fw-weekday').value = t.weekday;
+  }
   document.getElementById('modal-overlay').classList.add('open');
 }
 
-document.getElementById('add-bill-btn').addEventListener('click', openAddModal);
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingBillId = null; editingTemplateId = null;
+  document.getElementById('type-standard').disabled = false;
+  document.getElementById('type-weekly').disabled = false;
+}
 
 document.getElementById('modal-cancel').onclick = closeModal;
 document.getElementById('modal-overlay').addEventListener('click', e => {
   if (e.target === document.getElementById('modal-overlay')) closeModal();
 });
 
-function closeModal() {
-  document.getElementById('modal-overlay').classList.remove('open');
-  editingId = null; editingKind = null;
-  document.getElementById('type-standard').disabled = false;
-  document.getElementById('type-weekly').disabled = false;
-}
-
 document.getElementById('modal-save').onclick = () => {
-  if (editingId) {
-    if (editingKind === 'standard') {
-      const b = state.bills.find(x => x.id === editingId);
-      if (!b) return;
+  const isStandard = currentType === 'standard';
+
+  // EDIT MONTH BILL
+  if (editingBillId) {
+    const m = ensureMonth();
+    const b = m.bills.find(x => x.id === editingBillId);
+    if (!b) return;
+    if (b.kind === 'standard') {
       const name = document.getElementById('f-name').value.trim();
       const amount = parseFloat(document.getElementById('f-amount').value);
       const due = document.getElementById('f-due').value || null;
-      if (!name || !amount) return alert('Please enter a name and amount.');
-      if (isBillPaid(b)) {
-        const diff = (parseFloat(b.amount) || 0) - amount;
-        adjustMoney(diff);
-      }
-      b.name = name;
-      b.amount = amount;
-      setBillDue(b, due);
+      if (!name || isNaN(amount)) return alert('Need a name and amount.');
+      b.name = name; b.amount = amount; b.due = due;
     } else {
-      const w = state.weekly.find(x => x.id === editingId);
-      if (!w) return;
       const name = document.getElementById('fw-name').value.trim();
       const budget = parseFloat(document.getElementById('fw-budget').value);
       const start = document.getElementById('fw-start').value;
-      if (!name || !budget || !start) return alert('Please fill in all fields.');
-      w.name = name;
-      w.weeklyBudget = budget;
-      w.startFriday = start;
+      if (!name || isNaN(budget) || !start) return alert('Fill in all fields.');
+      b.name = name; b.weeklyBudget = budget; b.startStr = start;
+      const e = parseDate(start); e.setDate(e.getDate() + 6); b.endStr = toDateStr(e);
     }
-    saveState();
-    closeModal();
-    render();
-    return;
+    saveState(); closeModal(); render(); return;
   }
 
-  if (currentType === 'standard') {
-    const name = document.getElementById('f-name').value.trim();
-    const amount = parseFloat(document.getElementById('f-amount').value);
-    const due = document.getElementById('f-due').value || null;
-    if (!name || !amount) return alert('Please enter a name and amount.');
-    const newBill = { id: uid(), name, amount, dueDates: {}, paid: {} };
-    if (due) newBill.dueDates[monthKey()] = due;
-    state.bills.push(newBill);
-  } else {
-    const name = document.getElementById('fw-name').value.trim();
-    const budget = parseFloat(document.getElementById('fw-budget').value);
-    const start = document.getElementById('fw-start').value;
-    if (!name || !budget || !start) return alert('Please fill in all fields.');
-    state.weekly.push({ id: uid(), name, weeklyBudget: budget, startFriday: start, weekData: {} });
+  // EDIT TEMPLATE
+  if (editingTemplateId) {
+    const t = state.template.find(x => x.id === editingTemplateId);
+    if (!t) return;
+    if (t.kind === 'standard') {
+      const name = document.getElementById('f-name').value.trim();
+      const amount = parseFloat(document.getElementById('f-amount').value);
+      const day = parseInt(document.getElementById('f-day').value);
+      if (!name || isNaN(amount) || !day) return alert('Fill in all fields.');
+      t.name = name; t.amount = amount; t.dayOfMonth = day;
+    } else {
+      const name = document.getElementById('fw-name').value.trim();
+      const budget = parseFloat(document.getElementById('fw-budget').value);
+      const weeknum = parseInt(document.getElementById('fw-weeknum').value);
+      const weekday = parseInt(document.getElementById('fw-weekday').value);
+      if (!name || isNaN(budget)) return alert('Fill in all fields.');
+      t.name = name; t.weeklyBudget = budget; t.weekOfMonth = weeknum; t.weekday = weekday;
+    }
+    saveState(); closeModal(); render(); return;
   }
-  saveState();
-  closeModal();
-  render();
+
+  // ADD NEW
+  if (modalMode === 'month') {
+    const m = ensureMonth();
+    if (isStandard) {
+      const name = document.getElementById('f-name').value.trim();
+      const amount = parseFloat(document.getElementById('f-amount').value);
+      const due = document.getElementById('f-due').value || null;
+      if (!name || isNaN(amount)) return alert('Need a name and amount.');
+      m.bills.push({ id: uid(), kind: 'standard', name, amount, due, paid: false });
+    } else {
+      const name = document.getElementById('fw-name').value.trim();
+      const budget = parseFloat(document.getElementById('fw-budget').value);
+      const start = document.getElementById('fw-start').value;
+      if (!name || isNaN(budget) || !start) return alert('Fill in all fields.');
+      const end = parseDate(start); end.setDate(end.getDate() + 6);
+      m.bills.push({
+        id: uid(), kind: 'weekly', name, weeklyBudget: budget,
+        startStr: start, endStr: toDateStr(end),
+        logs: [], checked: false
+      });
+    }
+  } else {
+    // template add
+    if (isStandard) {
+      const name = document.getElementById('f-name').value.trim();
+      const amount = parseFloat(document.getElementById('f-amount').value);
+      const day = parseInt(document.getElementById('f-day').value);
+      if (!name || isNaN(amount) || !day) return alert('Fill in all fields.');
+      state.template.push({ id: uid(), kind: 'standard', name, amount, dayOfMonth: day });
+    } else {
+      const name = document.getElementById('fw-name').value.trim();
+      const budget = parseFloat(document.getElementById('fw-budget').value);
+      const weeknum = parseInt(document.getElementById('fw-weeknum').value);
+      const weekday = parseInt(document.getElementById('fw-weekday').value);
+      if (!name || isNaN(budget)) return alert('Fill in all fields.');
+      state.template.push({ id: uid(), kind: 'weekly', name, weeklyBudget: budget, weekOfMonth: weeknum, weekday });
+    }
+  }
+  saveState(); closeModal(); render();
 };
 
-// ── MONTH NAV ─────────────────────────────────────────────────────
-document.getElementById('prev-month').addEventListener('click', () => {
-  state.monthOffset--; saveState(); render();
-});
-document.getElementById('next-month').addEventListener('click', () => {
-  state.monthOffset++; saveState(); render();
-});
+/* ── TEMPLATE ACTIONS ──────────────────────────────────────── */
+function deleteTemplate(id) {
+  const t = state.template.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm(`Remove "${t.name}" from the template?\n(months that already copied it keep their copy)`)) return;
+  state.template = state.template.filter(x => x.id !== id);
+  saveState(); render();
+}
 
-// ── RESET ALL ─────────────────────────────────────────────────────
+document.getElementById('tpl-add-btn').addEventListener('click', openAddTemplateModal);
+document.getElementById('tpl-apply-btn').addEventListener('click', () => {
+  const m = ensureMonth();
+  const { month, year } = getMonthYear();
+  if (!confirm(`Replace ${moMonthName()} ${year}'s bill list with the current template?\n(Paid status, weekly logs, and Money I Have are wiped for this month.)`)) return;
+  m.bills = [];
+  state.template.forEach(t => {
+    const row = materializeTemplateRow(t, year, month);
+    if (row) m.bills.push(row);
+  });
+  saveState(); render();
+});
+function moMonthName() {
+  const moNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return moNames[getMonthYear().month];
+}
+
+document.getElementById('add-bill-btn').addEventListener('click', openAddMonthModal);
+
+/* ── MONTH NAV ─────────────────────────────────────────────── */
+document.getElementById('prev-month').addEventListener('click', () => { state.monthOffset--; saveState(); render(); });
+document.getElementById('next-month').addEventListener('click', () => { state.monthOffset++; saveState(); render(); });
+
+/* ── RESET ─────────────────────────────────────────────────── */
 document.getElementById('reset-btn').addEventListener('click', () => {
-  if (!confirm('This wipes ALL bills, weekly budgets, and balance history. Are you sure?')) return;
-  if (!confirm('Really sure? This cannot be undone.')) return;
-  state = { moneyByMonth: {}, bills: [], weekly: [], monthOffset: 0 };
-  saveState();
-  render();
+  if (!confirm('Wipe ALL months, the template, and balance history?')) return;
+  if (!confirm('Really sure? Cannot be undone.')) return;
+  state = { template: [], months: {}, monthOffset: 0 };
+  saveState(); render();
 });
 
-// ── MONEY HAVE INPUT ──────────────────────────────────────────────
-const haveInput = document.getElementById('money-have');
-haveInput.addEventListener('input', () => {
-  setMoneyHave(haveInput.value);
+/* ── MONEY HAVE ────────────────────────────────────────────── */
+document.getElementById('money-have').addEventListener('input', (e) => {
+  const m = ensureMonth();
+  m.moneyHave = Math.round((parseFloat(e.target.value) || 0) * 100) / 100;
   saveState(); calcTotals();
 });
 
-// ── UTIL ──────────────────────────────────────────────────────────
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
+/* ── SIDEBAR TOGGLE (mobile) ───────────────────────────────── */
+document.getElementById('template-toggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+});
 
-// ── INIT ──────────────────────────────────────────────────────────
+/* ── INIT ──────────────────────────────────────────────────── */
 loadState();
 render();
 </script>
