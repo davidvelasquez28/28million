@@ -1642,14 +1642,16 @@ function deleteTemplate(id) {
 
 document.getElementById('tpl-add-btn').addEventListener('click', openAddTemplateModal);
 document.getElementById('tpl-apply-btn').addEventListener('click', () => {
-  const m = ensureMonth();
   const { month, year } = getMonthYear();
+  const k = monthKey();
   if (!confirm(`Replace ${moMonthName()} ${year}'s bill list with the current template?\n(Paid status, weekly logs, and Money I Have are wiped for this month.)`)) return;
-  m.bills = [];
+  // build a fresh month entry without ensureMonth's auto-stamp, otherwise we'd stamp twice
+  const fresh = { moneyHave: 0, seeded: true, bills: [] };
   state.template.forEach(t => {
     const rows = materializeTemplateRows(t, year, month);
-    rows.forEach(r => { if (r) m.bills.push(r); });
+    rows.forEach(r => { if (r) fresh.bills.push(r); });
   });
+  state.months[k] = fresh;
   saveState(); render();
 });
 function moMonthName() {
