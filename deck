@@ -1,0 +1,337 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Refresher Deck</title>
+<style>
+  /* Deliberately one look: white screen, black Helvetica, per request. Two decks (Info / Quotes). */
+  :root{
+    --bg:#ffffff;
+    --fg:#000000;
+    --muted:#6b6b6b;
+    --line:#e4e4e4;
+    --soft:#f4f4f4;
+    --accent:#111111;
+    --font:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:860px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+    padding-block:18px 28px;
+  }
+
+  /* top bar: tabs + edit toggle */
+  .bar{display:flex;align-items:center;gap:6px;margin-bottom:14px}
+  .tab{
+    font:inherit;font-weight:600;font-size:.95rem;cursor:pointer;color:var(--muted);
+    background:none;border:none;padding:7px 2px;margin-right:16px;border-bottom:2px solid transparent;
+  }
+  .tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--fg)}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .homelink{font-size:.85rem;color:var(--muted);text-decoration:none;margin-right:16px;align-self:center}
+  .homelink:hover{color:var(--fg)}
+  .spacer{flex:1}
+  .ghost{
+    font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--fg);
+    background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;
+  }
+  .ghost:hover{background:var(--soft)}
+  .ghost:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* viewer */
+  .viewer{display:flex;flex-direction:column;background:var(--bg)}
+  .stage{
+    position:relative;height:50vh;min-height:220px;display:flex;align-items:center;justify-content:center;
+    text-align:center;overflow:hidden;
+  }
+  .card-big{
+    display:inline-block;max-width:94%;line-height:1.12;font-weight:600;letter-spacing:-.01em;
+    white-space:pre-line;overflow-wrap:anywhere;
+  }
+  .card-small{
+    text-align:center;color:var(--muted);font-size:1rem;margin-top:8px;min-height:1.3em;
+    white-space:pre-line;
+  }
+  .empty-msg{color:var(--muted);font-size:1.1rem;font-weight:400}
+
+  .vctrl{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+  .rbtn{
+    font:inherit;font-size:1.1rem;line-height:1;cursor:pointer;color:var(--fg);
+    background:none;border:1px solid var(--line);border-radius:9px;width:42px;height:42px;
+    display:grid;place-items:center;
+  }
+  .rbtn:hover{background:var(--soft)}
+  .rbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .counter{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
+  .secs{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+  .secs input{
+    width:52px;font:inherit;font-size:.9rem;text-align:center;color:var(--fg);
+    background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 6px;
+  }
+
+  /* fullscreen: viewer fills the screen, text fills with it */
+  .viewer:fullscreen{background:var(--bg);justify-content:center;height:100vh;padding:0 20px}
+  .viewer:fullscreen .stage{height:82vh}
+  .viewer:fullscreen .vctrl{opacity:.25;transition:opacity .2s}
+  .viewer:fullscreen .vctrl:hover{opacity:1}
+
+  /* editor */
+  .editor{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}
+  .editor[hidden]{display:none}
+  .add{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+  .add textarea,.add input{
+    font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);
+    border:1px solid var(--line);border-radius:9px;padding:10px 12px;width:100%;resize:vertical;
+  }
+  .add textarea{min-height:70px}
+  .add textarea:focus,.add input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--fg)}
+  .add-row{display:flex;gap:8px;align-items:center}
+  .solid{
+    font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;color:#fff;background:var(--fg);
+    border:none;border-radius:9px;padding:10px 18px;
+  }
+  .solid:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .link{font:inherit;font-size:.88rem;cursor:pointer;color:var(--muted);background:none;border:none;text-decoration:underline;text-underline-offset:3px}
+
+  .clist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .citem{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+  .citem .ctxt{flex:1;min-width:0}
+  .citem .cb{font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+  .citem .cs{color:var(--muted);font-size:.85rem;margin-top:2px;white-space:pre-line}
+  .citem .cact{display:flex;gap:10px;flex-shrink:0}
+  .citem .cact button{font:inherit;font-size:.82rem;cursor:pointer;background:none;border:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+  .citem .cact button:hover{color:var(--fg)}
+
+  .io{display:flex;gap:16px;align-items:center;margin-top:18px;flex-wrap:wrap}
+  .io .hint{font-size:.8rem;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <a class="homelink" href="index.html">← Hub</a>
+    <button class="tab" id="tab-info" aria-selected="true">Info</button>
+    <button class="tab" id="tab-quotes" aria-selected="false">Quotes</button>
+    <span class="spacer"></span>
+    <button class="ghost" id="editToggle">Edit cards</button>
+  </div>
+
+  <div class="viewer" id="viewer">
+    <div class="stage" id="stage">
+      <div class="card-big" id="cardBig"></div>
+      <div class="empty-msg" id="emptyMsg" hidden>No cards yet — hit “Edit cards” to add one.</div>
+    </div>
+    <div class="card-small" id="cardSmall"></div>
+    <div class="vctrl">
+      <button class="rbtn" id="prev" aria-label="Previous" title="Previous (←)">‹</button>
+      <span class="counter" id="counter">0 / 0</span>
+      <button class="rbtn" id="next" aria-label="Next" title="Next (→)">›</button>
+      <button class="rbtn" id="playBtn" aria-label="Play/Pause" title="Play/Pause (Space)">▶</button>
+      <span class="secs"><input id="secs" type="number" min="2" max="120" value="8" aria-label="Seconds per card"> s</span>
+      <button class="rbtn" id="fsBtn" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
+    </div>
+  </div>
+
+  <div class="editor" id="editor" hidden>
+    <div class="add">
+      <textarea id="addBig" placeholder="Card text — the big part that fills the screen"></textarea>
+      <input id="addSmall" type="text" placeholder="Author or label (optional, shown small)">
+      <div class="add-row">
+        <button class="solid" id="addBtn">Add card</button>
+        <button class="link" id="cancelEdit" hidden>Cancel</button>
+      </div>
+    </div>
+    <ul class="clist" id="cardList"></ul>
+    <div class="io">
+      <button class="ghost" id="exportBtn">Export cards</button>
+      <button class="ghost" id="importBtn">Import cards</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <span class="hint">Export saves a backup file. (Downloads work on your live page, not in the Claude preview.)</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+
+  var SEED={
+    info:[
+      {b:"Cross = your whole account can get blown.\nIsolated = only that position's margin gets blown.", s:"Cross vs Isolated"},
+      {b:"Maintenance floor = 1 ÷ (2 × coin max leverage)", s:"The hidden number"},
+      {b:"liq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)", s:"Short liquidation"},
+      {b:"liq = entry × (1 − 1/leverage) ÷ (1 − maintenance%)", s:"Long liquidation"},
+      {b:"Margin you post = position size ÷ leverage", s:"Margin"},
+      {b:"Higher leverage → liquidation moves closer.\nLower leverage → liquidation moves farther away.", s:"Leverage (isolated)"},
+      {b:"On isolated, a liquidation costs you the margin you posted — not your whole account.", s:"What you lose"},
+      {b:"Pick entry + stop. Decide the dollars you'll lose if stopped.\nThat sets your size — not the other way around.", s:"Size from risk"}
+    ],
+    quotes:[
+      {b:"Plan the trade. Trade the plan.", s:""},
+      {b:"The goal is not to be right. The goal is to make money.", s:""}
+    ]
+  };
+
+  var decks;
+  try{ decks=JSON.parse(localStorage.getItem("refdeck")||"null"); }catch(e){ decks=null; }
+  if(!decks || !decks.info || !decks.quotes){ decks=JSON.parse(JSON.stringify(SEED)); }
+  function save(){ try{ localStorage.setItem("refdeck", JSON.stringify(decks)); }catch(e){} }
+
+  var tab="info", idx=0, editing=null, playing=false, timer=null;
+  function deck(){ return decks[tab]; }
+
+  // ---- viewer ----
+  var stage=$("stage"), cardBig=$("cardBig"), cardSmall=$("cardSmall"),
+      emptyMsg=$("emptyMsg"), counter=$("counter"), viewer=$("viewer");
+
+  function fitText(){
+    var list=deck();
+    if(!list.length) return;
+    var availW=stage.clientWidth*0.94, availH=stage.clientHeight*0.9;
+    cardBig.style.maxWidth=availW+"px";
+    var lo=14, hi=Math.max(20, availH);
+    for(var i=0;i<22;i++){
+      var mid=(lo+hi)/2;
+      cardBig.style.fontSize=mid+"px";
+      if(cardBig.offsetHeight<=availH && cardBig.offsetWidth<=availW) lo=mid; else hi=mid;
+    }
+    cardBig.style.fontSize=lo+"px";
+  }
+
+  function renderCard(){
+    var list=deck();
+    if(idx>=list.length) idx=0;
+    if(!list.length){
+      cardBig.hidden=true; emptyMsg.hidden=false; cardSmall.textContent="";
+      counter.textContent="0 / 0"; return;
+    }
+    cardBig.hidden=false; emptyMsg.hidden=true;
+    var c=list[idx];
+    cardBig.textContent=c.b;
+    cardSmall.textContent=c.s||"";
+    counter.textContent=(idx+1)+" / "+list.length;
+    fitText();
+  }
+
+  function go(n){ var list=deck(); if(!list.length) return; idx=(idx+n+list.length)%list.length; renderCard(); }
+  $("prev").addEventListener("click",function(){ go(-1); });
+  $("next").addEventListener("click",function(){ go(1); });
+
+  // ---- autoplay ----
+  var playBtn=$("playBtn"), secsEl=$("secs");
+  function stopPlay(){ playing=false; playBtn.textContent="▶"; if(timer){ clearInterval(timer); timer=null; } }
+  function startPlay(){
+    if(deck().length<2) return;
+    playing=true; playBtn.textContent="❚❚";
+    var ms=Math.max(2,Math.min(120, parseInt(secsEl.value,10)||8))*1000;
+    timer=setInterval(function(){ go(1); }, ms);
+  }
+  function togglePlay(){ playing?stopPlay():startPlay(); }
+  playBtn.addEventListener("click",togglePlay);
+  secsEl.addEventListener("change",function(){ if(playing){ stopPlay(); startPlay(); } });
+
+  // ---- fullscreen ----
+  $("fsBtn").addEventListener("click",function(){
+    if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); }
+    else if(viewer.requestFullscreen){ viewer.requestFullscreen().catch(function(){}); }
+  });
+  document.addEventListener("fullscreenchange",function(){ setTimeout(fitText,60); });
+  window.addEventListener("resize",fitText);
+
+  // ---- tabs ----
+  function selectTab(name){
+    tab=name; idx=0; stopPlay();
+    $("tab-info").setAttribute("aria-selected", name==="info"?"true":"false");
+    $("tab-quotes").setAttribute("aria-selected", name==="quotes"?"true":"false");
+    renderCard(); renderList();
+  }
+  $("tab-info").addEventListener("click",function(){ selectTab("info"); });
+  $("tab-quotes").addEventListener("click",function(){ selectTab("quotes"); });
+
+  // ---- editor ----
+  var editor=$("editor"), addBig=$("addBig"), addSmall=$("addSmall"),
+      addBtn=$("addBtn"), cancelEdit=$("cancelEdit"), cardList=$("cardList");
+
+  $("editToggle").addEventListener("click",function(){
+    editor.hidden=!editor.hidden;
+    $("editToggle").textContent = editor.hidden ? "Edit cards" : "Done editing";
+    if(!editor.hidden) renderList();
+  });
+
+  function resetAdd(){ editing=null; addBig.value=""; addSmall.value=""; addBtn.textContent="Add card"; cancelEdit.hidden=true; }
+  addBtn.addEventListener("click",function(){
+    var b=addBig.value.trim(); if(!b) { addBig.focus(); return; }
+    var s=addSmall.value.trim();
+    if(editing!=null){ deck()[editing]={b:b,s:s}; }
+    else { deck().push({b:b,s:s}); idx=deck().length-1; }
+    save(); resetAdd(); renderCard(); renderList();
+  });
+  cancelEdit.addEventListener("click",resetAdd);
+
+  function renderList(){
+    var list=deck();
+    cardList.innerHTML="";
+    list.forEach(function(c,i){
+      var li=document.createElement("li"); li.className="citem";
+      var txt=document.createElement("div"); txt.className="ctxt";
+      var b=document.createElement("div"); b.className="cb"; b.textContent=c.b;
+      txt.appendChild(b);
+      if(c.s){ var s=document.createElement("div"); s.className="cs"; s.textContent=c.s; txt.appendChild(s); }
+      var act=document.createElement("div"); act.className="cact";
+      var ed=document.createElement("button"); ed.textContent="Edit";
+      ed.addEventListener("click",function(){
+        editing=i; addBig.value=c.b; addSmall.value=c.s||"";
+        addBtn.textContent="Save changes"; cancelEdit.hidden=false; addBig.focus();
+      });
+      var del=document.createElement("button"); del.textContent="Delete";
+      del.addEventListener("click",function(){
+        list.splice(i,1); if(editing===i) resetAdd(); save(); renderCard(); renderList();
+      });
+      act.appendChild(ed); act.appendChild(del);
+      li.appendChild(txt); li.appendChild(act);
+      cardList.appendChild(li);
+    });
+  }
+
+  // ---- export / import ----
+  $("exportBtn").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify(decks,null,2)],{type:"application/json"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a"); a.href=url; a.download="refresher-deck.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+  });
+  $("importBtn").addEventListener("click",function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change",function(e){
+    var f=e.target.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var d=JSON.parse(r.result);
+        if(d&&d.info&&d.quotes){ decks=d; save(); idx=0; renderCard(); renderList(); }
+        else alert("That file doesn't look like a deck export.");
+      }catch(err){ alert("Couldn't read that file."); }
+    };
+    r.readAsText(f);
+    e.target.value="";
+  });
+
+  // ---- keyboard ----
+  document.addEventListener("keydown",function(e){
+    var tag=(e.target.tagName||"").toLowerCase();
+    var typing = tag==="input"||tag==="textarea";
+    if(typing) return;
+    if(e.key==="ArrowRight"){ e.preventDefault(); go(1); }
+    else if(e.key==="ArrowLeft"){ e.preventDefault(); go(-1); }
+    else if(e.key===" "||e.key==="Spacebar"){ e.preventDefault(); togglePlay(); }
+    else if(e.key==="f"||e.key==="F"){ e.preventDefault(); $("fsBtn").click(); }
+  });
+
+  renderCard(); renderList();
+})();
+</script>
