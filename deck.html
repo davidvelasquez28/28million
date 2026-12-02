@@ -49,10 +49,16 @@
     position:relative;height:50vh;min-height:220px;display:flex;align-items:center;justify-content:center;
     text-align:center;overflow:hidden;
   }
+  .card-wrap{display:inline-block;max-width:94%}
   .card-big{
-    display:inline-block;max-width:94%;line-height:1.12;font-weight:600;letter-spacing:-.01em;
+    line-height:1.12;font-weight:600;letter-spacing:-.01em;
     white-space:pre-line;overflow-wrap:anywhere;
   }
+  .card-eg{
+    font-size:.44em;color:var(--muted);line-height:1.3;font-weight:400;
+    white-space:pre-line;overflow-wrap:anywhere;margin-top:.75em;
+  }
+  .card-eg::before{content:"e.g.  ";font-weight:600;color:var(--fg);opacity:.45}
   .card-small{
     text-align:center;color:var(--muted);font-size:1rem;margin-top:8px;min-height:1.3em;
     white-space:pre-line;
@@ -67,6 +73,7 @@
   }
   .rbtn:hover{background:var(--soft)}
   .rbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .rbtn.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
   .counter{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
   .secs{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
   .secs input{
@@ -102,7 +109,8 @@
   .citem{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
   .citem .ctxt{flex:1;min-width:0}
   .citem .cb{font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
-  .citem .cs{color:var(--muted);font-size:.85rem;margin-top:2px;white-space:pre-line}
+  .citem .ce{color:var(--muted);font-size:.85rem;margin-top:3px;white-space:pre-line}
+  .citem .cs{color:var(--muted);font-size:.85rem;margin-top:3px;white-space:pre-line;font-style:italic}
   .citem .cact{display:flex;gap:10px;flex-shrink:0}
   .citem .cact button{font:inherit;font-size:.82rem;cursor:pointer;background:none;border:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
   .citem .cact button:hover{color:var(--fg)}
@@ -115,14 +123,18 @@
   <div class="bar">
     <a class="homelink" href="index.html">← Hub</a>
     <button class="tab" id="tab-info" aria-selected="true">Info</button>
-    <button class="tab" id="tab-quotes" aria-selected="false">Quotes</button>
+    <button class="tab" id="tab-trading" aria-selected="false">Trading</button>
+    <button class="tab" id="tab-life" aria-selected="false">Life</button>
     <span class="spacer"></span>
     <button class="ghost" id="editToggle">Edit cards</button>
   </div>
 
   <div class="viewer" id="viewer">
     <div class="stage" id="stage">
-      <div class="card-big" id="cardBig"></div>
+      <div class="card-wrap" id="cardWrap">
+        <div class="card-big" id="cardBig"></div>
+        <div class="card-eg" id="cardEg" hidden></div>
+      </div>
       <div class="empty-msg" id="emptyMsg" hidden>No cards yet — hit “Edit cards” to add one.</div>
     </div>
     <div class="card-small" id="cardSmall"></div>
@@ -131,6 +143,7 @@
       <span class="counter" id="counter">0 / 0</span>
       <button class="rbtn" id="next" aria-label="Next" title="Next (→)">›</button>
       <button class="rbtn" id="playBtn" aria-label="Play/Pause" title="Play/Pause (Space)">▶</button>
+      <button class="rbtn" id="shuffleBtn" aria-label="Shuffle" title="Shuffle (S)">⇄</button>
       <span class="secs"><input id="secs" type="number" min="2" max="120" value="8" aria-label="Seconds per card"> s</span>
       <button class="rbtn" id="fsBtn" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
     </div>
@@ -138,8 +151,9 @@
 
   <div class="editor" id="editor" hidden>
     <div class="add">
-      <textarea id="addBig" placeholder="Card text — the big part that fills the screen"></textarea>
-      <input id="addSmall" type="text" placeholder="Author or label (optional, shown small)">
+      <textarea id="addBig" placeholder="Main point or formula — the big part"></textarea>
+      <textarea id="addEg" placeholder="Example — concrete numbers (optional)"></textarea>
+      <input id="addSmall" type="text" placeholder="Label or author (optional, shown small)">
       <div class="add-row">
         <button class="solid" id="addBtn">Add card</button>
         <button class="link" id="cancelEdit" hidden>Cancel</button>
@@ -162,63 +176,100 @@
 
   var SEED={
     info:[
-      {b:"Cross = your whole account can get blown.\nIsolated = only that position's margin gets blown.", s:"Cross vs Isolated"},
-      {b:"Maintenance floor = 1 ÷ (2 × coin max leverage)", s:"The hidden number"},
-      {b:"liq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)", s:"Short liquidation"},
-      {b:"liq = entry × (1 − 1/leverage) ÷ (1 − maintenance%)", s:"Long liquidation"},
-      {b:"Margin you post = position size ÷ leverage", s:"Margin"},
-      {b:"Higher leverage → liquidation moves closer.\nLower leverage → liquidation moves farther away.", s:"Leverage (isolated)"},
-      {b:"On isolated, a liquidation costs you the margin you posted — not your whole account.", s:"What you lose"},
-      {b:"Pick entry + stop. Decide the dollars you'll lose if stopped.\nThat sets your size — not the other way around.", s:"Size from risk"}
+      {b:"Cross = your whole account can get blown.\nIsolated = only that position's margin gets blown.",
+       e:"You have $167, post $78 on a short.\nIsolated: a wipe costs $78 → $89 left.\nCross: a wipe can take all $167.", s:"Cross vs Isolated"},
+      {b:"Maintenance floor = 1 ÷ (2 × coin max leverage)",
+       e:"Coin max leverage 30x:\n1 ÷ (2 × 30) = 1.667%", s:"The hidden number"},
+      {b:"liq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)",
+       e:"Short, 27,354 at 26x:\n27,354 × (1 + 1/26) ÷ (1 + 0.0167) = 27,940", s:"Short liquidation"},
+      {b:"liq = entry × (1 − 1/leverage) ÷ (1 − maintenance%)",
+       e:"Long, 27,327 at 26x:\n27,327 × (1 − 1/26) ÷ (1 − 0.0167) = 26,721", s:"Long liquidation"},
+      {b:"Margin you post = position size ÷ leverage",
+       e:"$2,038 size at 26x:\n2,038 ÷ 26 = $78.39", s:"Margin"},
+      {b:"Higher leverage → liquidation moves closer.\nLower leverage → liquidation moves farther away.",
+       e:"Short at 27,354:\n26x → liq 27,940 (close)\n10x → liq ~29,600 (farther)", s:"Leverage (isolated)"},
+      {b:"On isolated, a liquidation costs you the margin you posted — not your whole account.",
+       e:"Posted $78 margin:\nliquidation costs ~$78, the rest of the account survives.", s:"What you lose"},
+      {b:"Pick entry + stop. Decide the $ you'll lose if stopped.\nThat sets your size — not the other way around.",
+       e:"Long 27,354, stop 27,200 (154 away).\nWilling to lose $30 → 30 ÷ 154 = 0.195 coins (~$5,300).", s:"Size from risk"}
     ],
-    quotes:[
+    trading:[
       {b:"Plan the trade. Trade the plan.", s:""},
       {b:"The goal is not to be right. The goal is to make money.", s:""}
+    ],
+    life:[
+      {b:"Discipline is choosing between what you want now and what you want most.", s:""}
     ]
   };
 
   var decks;
   try{ decks=JSON.parse(localStorage.getItem("refdeck")||"null"); }catch(e){ decks=null; }
-  if(!decks || !decks.info || !decks.quotes){ decks=JSON.parse(JSON.stringify(SEED)); }
+  if(!decks){ decks=JSON.parse(JSON.stringify(SEED)); }
+  else {
+    if(decks.quotes && !decks.trading){ decks.trading=decks.quotes; }  // migrate old single-Quotes format
+    if(!decks.info)    decks.info=JSON.parse(JSON.stringify(SEED.info));
+    if(!decks.trading) decks.trading=JSON.parse(JSON.stringify(SEED.trading));
+    if(!decks.life)    decks.life=JSON.parse(JSON.stringify(SEED.life));
+    // upgrade: older Info decks had no worked examples — refresh them with the seeded ones
+    if(decks.info && !decks.info.some(function(c){ return c && c.e; })){
+      decks.info=JSON.parse(JSON.stringify(SEED.info));
+    }
+    delete decks.quotes;
+  }
   function save(){ try{ localStorage.setItem("refdeck", JSON.stringify(decks)); }catch(e){} }
 
   var tab="info", idx=0, editing=null, playing=false, timer=null;
+  var order=[], pos=0, shuffled=false;
   function deck(){ return decks[tab]; }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;} return a; }
+  function rebuildOrder(keep){
+    var n=deck().length; order=[]; for(var i=0;i<n;i++) order.push(i);
+    if(shuffled) shuffle(order);
+    pos = (keep!=null) ? Math.max(0,order.indexOf(keep)) : 0;
+  }
 
   // ---- viewer ----
-  var stage=$("stage"), cardBig=$("cardBig"), cardSmall=$("cardSmall"),
-      emptyMsg=$("emptyMsg"), counter=$("counter"), viewer=$("viewer");
+  var stage=$("stage"), cardWrap=$("cardWrap"), cardBig=$("cardBig"), cardEg=$("cardEg"),
+      cardSmall=$("cardSmall"), emptyMsg=$("emptyMsg"), counter=$("counter"), viewer=$("viewer");
 
   function fitText(){
     var list=deck();
     if(!list.length) return;
     var availW=stage.clientWidth*0.94, availH=stage.clientHeight*0.9;
-    cardBig.style.maxWidth=availW+"px";
+    cardWrap.style.maxWidth=availW+"px";
     var lo=14, hi=Math.max(20, availH);
     for(var i=0;i<22;i++){
       var mid=(lo+hi)/2;
-      cardBig.style.fontSize=mid+"px";
-      if(cardBig.offsetHeight<=availH && cardBig.offsetWidth<=availW) lo=mid; else hi=mid;
+      cardWrap.style.fontSize=mid+"px";
+      if(cardWrap.offsetHeight<=availH && cardWrap.offsetWidth<=availW) lo=mid; else hi=mid;
     }
-    cardBig.style.fontSize=lo+"px";
+    cardWrap.style.fontSize=lo+"px";
   }
 
   function renderCard(){
     var list=deck();
     if(idx>=list.length) idx=0;
     if(!list.length){
-      cardBig.hidden=true; emptyMsg.hidden=false; cardSmall.textContent="";
+      cardWrap.hidden=true; emptyMsg.hidden=false; cardSmall.textContent="";
       counter.textContent="0 / 0"; return;
     }
-    cardBig.hidden=false; emptyMsg.hidden=true;
+    cardWrap.hidden=false; emptyMsg.hidden=true;
     var c=list[idx];
     cardBig.textContent=c.b;
+    if(c.e){ cardEg.textContent=c.e; cardEg.hidden=false; } else { cardEg.hidden=true; cardEg.textContent=""; }
     cardSmall.textContent=c.s||"";
     counter.textContent=(idx+1)+" / "+list.length;
     fitText();
   }
 
-  function go(n){ var list=deck(); if(!list.length) return; idx=(idx+n+list.length)%list.length; renderCard(); }
+  function go(n){
+    var len=deck().length; if(!len) return;
+    if(order.length!==len) rebuildOrder(idx);
+    pos+=n;
+    if(pos>=order.length){ if(shuffled) rebuildOrder(); pos=0; }
+    else if(pos<0){ pos=order.length-1; }
+    idx=order[pos]; renderCard();
+  }
   $("prev").addEventListener("click",function(){ go(-1); });
   $("next").addEventListener("click",function(){ go(1); });
 
@@ -235,6 +286,13 @@
   playBtn.addEventListener("click",togglePlay);
   secsEl.addEventListener("change",function(){ if(playing){ stopPlay(); startPlay(); } });
 
+  var shuffleBtn=$("shuffleBtn");
+  shuffleBtn.addEventListener("click",function(){
+    shuffled=!shuffled;
+    shuffleBtn.classList.toggle("on",shuffled);
+    rebuildOrder(idx);
+  });
+
   // ---- fullscreen ----
   $("fsBtn").addEventListener("click",function(){
     if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); }
@@ -244,17 +302,16 @@
   window.addEventListener("resize",fitText);
 
   // ---- tabs ----
+  var TABNAMES=["info","trading","life"];
   function selectTab(name){
-    tab=name; idx=0; stopPlay();
-    $("tab-info").setAttribute("aria-selected", name==="info"?"true":"false");
-    $("tab-quotes").setAttribute("aria-selected", name==="quotes"?"true":"false");
+    tab=name; idx=0; order=[]; stopPlay();
+    TABNAMES.forEach(function(n){ $("tab-"+n).setAttribute("aria-selected", n===name?"true":"false"); });
     renderCard(); renderList();
   }
-  $("tab-info").addEventListener("click",function(){ selectTab("info"); });
-  $("tab-quotes").addEventListener("click",function(){ selectTab("quotes"); });
+  TABNAMES.forEach(function(n){ $("tab-"+n).addEventListener("click",function(){ selectTab(n); }); });
 
   // ---- editor ----
-  var editor=$("editor"), addBig=$("addBig"), addSmall=$("addSmall"),
+  var editor=$("editor"), addBig=$("addBig"), addEg=$("addEg"), addSmall=$("addSmall"),
       addBtn=$("addBtn"), cancelEdit=$("cancelEdit"), cardList=$("cardList");
 
   $("editToggle").addEventListener("click",function(){
@@ -263,13 +320,13 @@
     if(!editor.hidden) renderList();
   });
 
-  function resetAdd(){ editing=null; addBig.value=""; addSmall.value=""; addBtn.textContent="Add card"; cancelEdit.hidden=true; }
+  function resetAdd(){ editing=null; addBig.value=""; addEg.value=""; addSmall.value=""; addBtn.textContent="Add card"; cancelEdit.hidden=true; }
   addBtn.addEventListener("click",function(){
     var b=addBig.value.trim(); if(!b) { addBig.focus(); return; }
-    var s=addSmall.value.trim();
-    if(editing!=null){ deck()[editing]={b:b,s:s}; }
-    else { deck().push({b:b,s:s}); idx=deck().length-1; }
-    save(); resetAdd(); renderCard(); renderList();
+    var e=addEg.value.trim(), s=addSmall.value.trim();
+    if(editing!=null){ deck()[editing]={b:b,e:e,s:s}; }
+    else { deck().push({b:b,e:e,s:s}); idx=deck().length-1; }
+    order=[]; save(); resetAdd(); renderCard(); renderList();
   });
   cancelEdit.addEventListener("click",resetAdd);
 
@@ -281,16 +338,17 @@
       var txt=document.createElement("div"); txt.className="ctxt";
       var b=document.createElement("div"); b.className="cb"; b.textContent=c.b;
       txt.appendChild(b);
+      if(c.e){ var eg=document.createElement("div"); eg.className="ce"; eg.textContent="e.g. "+c.e; txt.appendChild(eg); }
       if(c.s){ var s=document.createElement("div"); s.className="cs"; s.textContent=c.s; txt.appendChild(s); }
       var act=document.createElement("div"); act.className="cact";
       var ed=document.createElement("button"); ed.textContent="Edit";
       ed.addEventListener("click",function(){
-        editing=i; addBig.value=c.b; addSmall.value=c.s||"";
+        editing=i; addBig.value=c.b; addEg.value=c.e||""; addSmall.value=c.s||"";
         addBtn.textContent="Save changes"; cancelEdit.hidden=false; addBig.focus();
       });
       var del=document.createElement("button"); del.textContent="Delete";
       del.addEventListener("click",function(){
-        list.splice(i,1); if(editing===i) resetAdd(); save(); renderCard(); renderList();
+        list.splice(i,1); if(editing===i) resetAdd(); order=[]; save(); renderCard(); renderList();
       });
       act.appendChild(ed); act.appendChild(del);
       li.appendChild(txt); li.appendChild(act);
@@ -313,8 +371,11 @@
     r.onload=function(){
       try{
         var d=JSON.parse(r.result);
-        if(d&&d.info&&d.quotes){ decks=d; save(); idx=0; renderCard(); renderList(); }
-        else alert("That file doesn't look like a deck export.");
+        if(d&&d.info){
+          if(d.quotes && !d.trading) d.trading=d.quotes;
+          d.trading=d.trading||[]; d.life=d.life||[]; delete d.quotes;
+          decks=d; save(); idx=0; order=[]; renderCard(); renderList();
+        } else alert("That file doesn't look like a deck export.");
       }catch(err){ alert("Couldn't read that file."); }
     };
     r.readAsText(f);
@@ -330,6 +391,7 @@
     else if(e.key==="ArrowLeft"){ e.preventDefault(); go(-1); }
     else if(e.key===" "||e.key==="Spacebar"){ e.preventDefault(); togglePlay(); }
     else if(e.key==="f"||e.key==="F"){ e.preventDefault(); $("fsBtn").click(); }
+    else if(e.key==="s"||e.key==="S"){ e.preventDefault(); $("shuffleBtn").click(); }
   });
 
   renderCard(); renderList();
