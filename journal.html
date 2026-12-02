@@ -1,0 +1,373 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Daily Journal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+  /* Layout: a date you move through; each day holds a rating, a note, timeframe-tagged screenshots, and trades. */
+  :root{
+    --bg:#f6f7f9;--surface:#ffffff;--surface2:#f1f3f6;--fg:#10131a;--muted:#626b7a;
+    --border:#e3e7ee;--accent:#0d9488;--accent-soft:#e6f5f3;
+    --green:#1a9d5a;--yellow:#d9a211;--red:#e5484d;
+    --font-ui:"IBM Plex Sans",system-ui,sans-serif;--font-num:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0d1016;--surface:#161b24;--surface2:#1c232e;--fg:#e8ecf2;--muted:#8b94a4;
+      --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;
+      --green:#3fcf8e;--yellow:#e3a008;--red:#f0616d;color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0d1016;--surface:#161b24;--surface2:#1c232e;--fg:#e8ecf2;--muted:#8b94a4;
+    --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;
+    --green:#3fcf8e;--yellow:#e3a008;--red:#f0616d;color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.45}
+  .wrap{
+    max-width:760px;margin:0 auto;
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+    padding-block:18px 48px;
+  }
+  .home{display:inline-block;font-size:.85rem;color:var(--muted);text-decoration:none;margin-bottom:10px}
+  .home:hover{color:var(--accent)}
+  h1{font-weight:700;font-size:clamp(1.5rem,5vw,1.95rem);letter-spacing:-.02em;margin:0 0 14px}
+
+  /* date nav */
+  .datebar{display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .nav{font:inherit;font-size:1.1rem;cursor:pointer;color:var(--fg);background:var(--surface);border:1px solid var(--border);border-radius:9px;width:40px;height:40px;display:grid;place-items:center}
+  .nav:hover{border-color:var(--accent)}
+  input[type=date]{font:inherit;font-family:var(--font-num);font-size:1rem;color:var(--fg);background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:8px 12px}
+  .today-btn{font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--accent);background:var(--accent-soft);border:none;border-radius:8px;padding:8px 12px}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin:0 0 11px}
+
+  /* rating */
+  .rate{display:flex;gap:8px}
+  .rate button{flex:1;font:inherit;font-weight:600;cursor:pointer;padding:11px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
+  .dot{width:13px;height:13px;border-radius:50%}
+  .dot.g{background:var(--green)} .dot.y{background:var(--yellow)} .dot.r{background:var(--red)}
+  .rate button.on[data-r=green]{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
+  .rate button.on[data-r=yellow]{border-color:var(--yellow);color:var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,transparent)}
+  .rate button.on[data-r=red]{border-color:var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+
+  textarea,input[type=text]{font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px 12px;width:100%;resize:vertical}
+  textarea:focus,input[type=text]:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+  textarea{min-height:64px}
+
+  /* screenshots */
+  .tf-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .tf-lab{font-size:.82rem;color:var(--muted);margin-right:2px}
+  .tf{font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;color:var(--fg);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:5px 12px}
+  .tf.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .addzone{border:1.5px dashed var(--border);border-radius:11px;padding:16px;text-align:center;color:var(--muted);font-size:.9rem;cursor:pointer;margin-bottom:12px}
+  .addzone:hover{border-color:var(--accent);color:var(--accent)}
+  .addzone b{color:var(--fg)}
+  .filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .filter button{font:inherit;font-size:.8rem;cursor:pointer;color:var(--muted);background:none;border:1px solid var(--border);border-radius:999px;padding:4px 11px}
+  .filter button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .shot{position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface2);cursor:pointer}
+  .shot img{display:block;width:100%;height:96px;object-fit:cover}
+  .shot .tag{position:absolute;top:5px;left:5px;font-size:.68rem;font-weight:700;background:rgba(0,0,0,.65);color:#fff;padding:2px 7px;border-radius:999px}
+  .shot .del{position:absolute;top:5px;right:5px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;font-size:.9rem;line-height:1;display:grid;place-items:center}
+  .noshots{color:var(--muted);font-size:.9rem;padding:8px 0}
+
+  /* trades */
+  .trade-add{display:flex;gap:8px;margin-bottom:10px}
+  .trade-add input{flex:1}
+  .solid{font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;color:#fff;background:var(--accent);border:none;border-radius:9px;padding:0 16px}
+  .tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .tlist li{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:.92rem}
+  .tlist li button{font:inherit;font-size:.8rem;color:var(--muted);background:none;border:none;cursor:pointer;text-decoration:underline}
+
+  .dl{width:100%;font:inherit;font-size:1rem;font-weight:600;cursor:pointer;color:#fff;background:var(--accent);border:none;border-radius:11px;padding:14px;margin-top:4px}
+  .dl:active{transform:translateY(1px)}
+  .dlnote{font-size:.8rem;color:var(--muted);text-align:center;margin-top:8px}
+
+  /* lightbox */
+  .lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:50;flex-direction:column;gap:14px;padding:20px}
+  .lb.open{display:flex}
+  .lb img{max-width:100%;max-height:82vh;object-fit:contain;border-radius:6px}
+  .lb .lbctrl{display:flex;align-items:center;gap:18px;color:#fff}
+  .lb .lbctrl button{font:inherit;font-size:1.4rem;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);border:none;border-radius:9px;width:46px;height:46px}
+  .lb .lbtag{font-family:var(--font-num);font-size:.95rem}
+  .lb .lbclose{position:absolute;top:16px;right:18px;font-size:1.6rem;color:#fff;background:none;border:none;cursor:pointer}
+</style>
+
+<div class="wrap">
+  <a class="home" href="index.html">← Hub</a>
+  <h1>Daily Journal</h1>
+
+  <div class="datebar">
+    <button class="nav" id="prevDay" aria-label="Previous day">‹</button>
+    <input type="date" id="dateIn">
+    <button class="nav" id="nextDay" aria-label="Next day">›</button>
+    <button class="today-btn" id="todayBtn">Today</button>
+  </div>
+
+  <div class="card">
+    <h2>How was this day?</h2>
+    <div class="rate">
+      <button data-r="green"><span class="dot g"></span> Green</button>
+      <button data-r="yellow"><span class="dot y"></span> Yellow</button>
+      <button data-r="red"><span class="dot r"></span> Red</button>
+    </div>
+    <div style="margin-top:11px"><textarea id="note" placeholder="e.g. boom not a great day — choppy, stepped aside"></textarea></div>
+  </div>
+
+  <div class="card">
+    <h2>Screenshots</h2>
+    <div class="tf-row">
+      <span class="tf-lab">Tag new as:</span>
+      <button class="tf on" data-tf="5m">5m</button>
+      <button class="tf" data-tf="15m">15m</button>
+      <button class="tf" data-tf="1h">1h</button>
+      <button class="tf" data-tf="4h">4h</button>
+      <button class="tf" data-tf="D">D</button>
+    </div>
+    <div class="addzone" id="addzone">
+      <b>Paste a screenshot</b> (Ctrl/Cmd+V) or click to pick a file
+      <input type="file" id="fileIn" accept="image/*" hidden>
+    </div>
+    <div class="filter" id="filter">
+      <button class="on" data-f="all">All</button>
+      <button data-f="5m">5m</button>
+      <button data-f="15m">15m</button>
+      <button data-f="1h">1h</button>
+      <button data-f="4h">4h</button>
+      <button data-f="D">D</button>
+    </div>
+    <div class="gallery" id="gallery"></div>
+    <div class="noshots" id="noshots">No screenshots for this day yet.</div>
+  </div>
+
+  <div class="card">
+    <h2>Trades</h2>
+    <div class="trade-add">
+      <input type="text" id="tradeIn" placeholder="e.g. Short XYZ 27,354 · SL 27,940 · 1:3">
+      <button class="solid" id="tradeAdd">Add</button>
+    </div>
+    <ul class="tlist" id="tlist"></ul>
+  </div>
+
+  <button class="dl" id="dlBtn">⬇ Download this day</button>
+  <p class="dlnote">Saves one self-contained file (screenshots + notes). Works on your live page, not in the Claude preview.</p>
+</div>
+
+<div class="lb" id="lb">
+  <button class="lbclose" id="lbClose" aria-label="Close">✕</button>
+  <img id="lbImg" alt="screenshot">
+  <div class="lbctrl">
+    <button id="lbPrev" aria-label="Previous">‹</button>
+    <span class="lbtag" id="lbTag"></span>
+    <button id="lbNext" aria-label="Next">›</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+
+  // ---- IndexedDB (holds each day, images and all) ----
+  var DB=null, dbReady=false;
+  function openDB(){
+    return new Promise(function(resolve){
+      try{
+        var req=indexedDB.open("journal-db",1);
+        req.onupgradeneeded=function(e){ e.target.result.createObjectStore("days",{keyPath:"date"}); };
+        req.onsuccess=function(e){ DB=e.target.result; dbReady=true; resolve(true); };
+        req.onerror=function(){ resolve(false); };
+      }catch(e){ resolve(false); }
+    });
+  }
+  function dbGet(date){
+    return new Promise(function(resolve){
+      if(!dbReady) return resolve(null);
+      var r=DB.transaction("days","readonly").objectStore("days").get(date);
+      r.onsuccess=function(){ resolve(r.result||null); }; r.onerror=function(){ resolve(null); };
+    });
+  }
+  function dbPut(day){
+    return new Promise(function(resolve){
+      if(!dbReady) return resolve();
+      var r=DB.transaction("days","readwrite").objectStore("days").put(day);
+      r.onsuccess=function(){ resolve(); }; r.onerror=function(){ resolve(); };
+    });
+  }
+
+  // ---- date helpers ----
+  function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()); }
+  function p2(n){ return (n<10?"0":"")+n; }
+  function shiftDay(str,delta){
+    var pz=str.split("-"); var d=new Date(parseInt(pz[0]),parseInt(pz[1])-1,parseInt(pz[2]));
+    d.setDate(d.getDate()+delta); return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+  }
+  function prettyDate(str){
+    var pz=str.split("-"); var d=new Date(parseInt(pz[0]),parseInt(pz[1])-1,parseInt(pz[2]));
+    return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  }
+
+  // ---- state ----
+  var curDate=todayStr();
+  var day=null;        // current day object
+  var newTf="5m";      // tag for next screenshot
+  var filter="all";
+
+  function blankDay(date){ return {date:date, rating:"", note:"", trades:[], shots:[]}; }
+  function persist(){ if(day) dbPut(day); }
+
+  async function loadDay(date){
+    curDate=date;
+    day = (await dbGet(date)) || blankDay(date);
+    $("dateIn").value=date;
+    renderAll();
+  }
+
+  function renderAll(){ renderRating(); $("note").value=day.note||""; renderGallery(); renderTrades(); }
+
+  // ---- rating ----
+  function renderRating(){
+    document.querySelectorAll(".rate button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-r")===day.rating);
+    });
+  }
+  document.querySelectorAll(".rate button").forEach(function(b){
+    b.addEventListener("click",function(){
+      var r=b.getAttribute("data-r");
+      day.rating = (day.rating===r) ? "" : r;
+      renderRating(); persist();
+    });
+  });
+  $("note").addEventListener("input",function(){ day.note=$("note").value; persist(); });
+
+  // ---- timeframe tag + filter ----
+  document.querySelectorAll(".tf").forEach(function(b){
+    b.addEventListener("click",function(){
+      newTf=b.getAttribute("data-tf");
+      document.querySelectorAll(".tf").forEach(function(x){ x.classList.toggle("on",x===b); });
+    });
+  });
+  $("filter").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      filter=b.getAttribute("data-f");
+      $("filter").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); });
+      renderGallery();
+    });
+  });
+
+  // ---- add screenshots ----
+  function addImage(dataUrl){
+    day.shots.push({id:Date.now()+"_"+Math.random().toString(36).slice(2,7), tf:newTf, url:dataUrl});
+    persist(); renderGallery();
+  }
+  function fileToUrl(file){
+    if(!file || file.type.indexOf("image")!==0) return;
+    var r=new FileReader(); r.onload=function(){ addImage(r.result); }; r.readAsDataURL(file);
+  }
+  $("addzone").addEventListener("click",function(){ $("fileIn").click(); });
+  $("fileIn").addEventListener("change",function(e){ Array.prototype.forEach.call(e.target.files,fileToUrl); e.target.value=""; });
+  document.addEventListener("paste",function(e){
+    var tag=(e.target.tagName||"").toLowerCase();
+    if(tag==="input"||tag==="textarea") return;
+    var items=(e.clipboardData||{}).items||[];
+    for(var i=0;i<items.length;i++){ if(items[i].type.indexOf("image")===0){ fileToUrl(items[i].getAsFile()); } }
+  });
+
+  // ---- gallery ----
+  function visibleShots(){ return filter==="all" ? day.shots : day.shots.filter(function(s){ return s.tf===filter; }); }
+  function renderGallery(){
+    var g=$("gallery"); g.innerHTML="";
+    var shots=visibleShots();
+    $("noshots").hidden = day.shots.length>0;
+    shots.forEach(function(s){
+      var d=document.createElement("div"); d.className="shot";
+      var img=document.createElement("img"); img.src=s.url; img.alt=s.tf+" screenshot";
+      var tag=document.createElement("span"); tag.className="tag"; tag.textContent=s.tf;
+      var del=document.createElement("button"); del.className="del"; del.textContent="✕"; del.title="Delete";
+      del.addEventListener("click",function(ev){ ev.stopPropagation();
+        day.shots=day.shots.filter(function(x){ return x.id!==s.id; }); persist(); renderGallery();
+      });
+      d.addEventListener("click",function(){ openLb(s.id); });
+      d.appendChild(img); d.appendChild(tag); d.appendChild(del); g.appendChild(d);
+    });
+  }
+
+  // ---- lightbox ----
+  var lbList=[], lbIdx=0;
+  function openLb(id){
+    lbList=visibleShots(); lbIdx=lbList.findIndex(function(s){ return s.id===id; });
+    if(lbIdx<0) lbIdx=0; showLb(); $("lb").classList.add("open");
+  }
+  function showLb(){ if(!lbList.length) return; var s=lbList[lbIdx]; $("lbImg").src=s.url; $("lbTag").textContent=s.tf; }
+  function lbGo(n){ if(!lbList.length) return; lbIdx=(lbIdx+n+lbList.length)%lbList.length; showLb(); }
+  $("lbPrev").addEventListener("click",function(){ lbGo(-1); });
+  $("lbNext").addEventListener("click",function(){ lbGo(1); });
+  $("lbClose").addEventListener("click",function(){ $("lb").classList.remove("open"); });
+  $("lb").addEventListener("click",function(e){ if(e.target===$("lb")) $("lb").classList.remove("open"); });
+
+  // ---- trades ----
+  function renderTrades(){
+    var ul=$("tlist"); ul.innerHTML="";
+    (day.trades||[]).forEach(function(t,i){
+      var li=document.createElement("li");
+      var span=document.createElement("span"); span.textContent=t; span.style.cssText="min-width:0;overflow-wrap:anywhere";
+      var del=document.createElement("button"); del.textContent="remove";
+      del.addEventListener("click",function(){ day.trades.splice(i,1); persist(); renderTrades(); });
+      li.appendChild(span); li.appendChild(del); ul.appendChild(li);
+    });
+  }
+  function addTrade(){
+    var v=$("tradeIn").value.trim(); if(!v) return;
+    day.trades.push(v); $("tradeIn").value=""; persist(); renderTrades();
+  }
+  $("tradeAdd").addEventListener("click",addTrade);
+  $("tradeIn").addEventListener("keydown",function(e){ if(e.key==="Enter") addTrade(); });
+
+  // ---- date nav ----
+  $("dateIn").addEventListener("change",function(){ loadDay($("dateIn").value||todayStr()); });
+  $("prevDay").addEventListener("click",function(){ loadDay(shiftDay(curDate,-1)); });
+  $("nextDay").addEventListener("click",function(){ loadDay(shiftDay(curDate,1)); });
+  $("todayBtn").addEventListener("click",function(){ loadDay(todayStr()); });
+
+  // ---- keyboard for lightbox ----
+  document.addEventListener("keydown",function(e){
+    if(!$("lb").classList.contains("open")) return;
+    if(e.key==="ArrowRight") lbGo(1);
+    else if(e.key==="ArrowLeft") lbGo(-1);
+    else if(e.key==="Escape") $("lb").classList.remove("open");
+  });
+
+  // ---- download the day (one self-contained html) ----
+  function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
+  $("dlBtn").addEventListener("click",function(){
+    var rateTxt = day.rating ? day.rating.toUpperCase() : "—";
+    var rateCol = {green:"#1a9d5a",yellow:"#d9a211",red:"#e5484d"}[day.rating]||"#888";
+    var shotsHtml = (day.shots||[]).map(function(s){
+      return '<figure style="margin:0 0 18px"><figcaption style="font:600 13px sans-serif;color:#555;margin-bottom:5px">'+esc(s.tf)+'</figcaption><img src="'+s.url+'" style="max-width:100%;border:1px solid #ddd;border-radius:6px"></figure>';
+    }).join("");
+    var tradesHtml = (day.trades||[]).length
+      ? "<ul>"+day.trades.map(function(t){ return "<li>"+esc(t)+"</li>"; }).join("")+"</ul>"
+      : "<p style='color:#888'>No trades logged.</p>";
+    var html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+      '<title>Journal '+esc(curDate)+'</title></head>'+
+      '<body style="font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:800px;margin:0 auto;padding:28px;color:#111">'+
+      '<h1 style="margin:0 0 4px">'+esc(prettyDate(curDate))+'</h1>'+
+      '<p style="font-weight:700;color:'+rateCol+';margin:0 0 18px">'+rateTxt+' DAY</p>'+
+      '<h3>Note</h3><p style="white-space:pre-wrap">'+(day.note?esc(day.note):"<span style=\'color:#888\'>No note.</span>")+'</p>'+
+      '<h3>Trades</h3>'+tradesHtml+
+      '<h3>Screenshots</h3>'+(shotsHtml||"<p style='color:#888'>No screenshots.</p>")+
+      '</body></html>';
+    var blob=new Blob([html],{type:"text/html"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a"); a.href=url; a.download="journal-"+curDate+".html";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },1500);
+  });
+
+  // ---- init ----
+  openDB().then(function(){ loadDay(todayStr()); });
+})();
+</script>
