@@ -114,6 +114,9 @@
   .citem .cact{display:flex;gap:10px;flex-shrink:0}
   .citem .cact button{font:inherit;font-size:.82rem;cursor:pointer;background:none;border:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
   .citem .cact button:hover{color:var(--fg)}
+  .citem .cact .eye{color:var(--fg);font-weight:600}
+  .citem .cact .eye.off{color:var(--muted);text-decoration:line-through}
+  .citem.hiddenCard{opacity:.5}
 
   .io{display:flex;gap:16px;align-items:center;margin-top:18px;flex-wrap:wrap}
   .io .hint{font-size:.8rem;color:var(--muted)}
@@ -146,6 +149,7 @@
       <button class="rbtn" id="shuffleBtn" aria-label="Shuffle" title="Shuffle (S)">⇄</button>
       <span class="secs"><input id="secs" type="number" min="2" max="120" value="8" aria-label="Seconds per card"> s</span>
       <button class="rbtn" id="fsBtn" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
+      <button class="rbtn" id="hideBtn" aria-label="Hide this card" title="Hide this card from play (H)">⊘</button>
     </div>
   </div>
 
@@ -191,7 +195,11 @@
       {b:"On isolated, a liquidation costs you the margin you posted — not your whole account.",
        e:"Posted $78 margin:\nliquidation costs ~$78, the rest of the account survives.", s:"What you lose"},
       {b:"Pick entry + stop. Decide the $ you'll lose if stopped.\nThat sets your size — not the other way around.",
-       e:"Long 27,354, stop 27,200 (154 away).\nWilling to lose $30 → 30 ÷ 154 = 0.195 coins (~$5,300).", s:"Size from risk"}
+       e:"Long 27,354, stop 27,200 (154 away).\nWilling to lose $30 → 30 ÷ 154 = 0.195 coins (~$5,300).", s:"Size from risk"},
+      {b:"Margin is the slice of your own money you lock up to open a trade. Leverage turns it into a bigger position.",
+       e:"$2,038 position at 26x → margin = 2,038 ÷ 26 = $78.39 of your cash locked. The rest of the size is borrowed.", s:"What is margin"},
+      {b:"Maintenance % is the least margin a position can have before it's liquidated — the hard floor.\nIt sets where your liquidation price lands: lower % = more room.",
+       e:"30x coin → 1 ÷ (2 × 30) = 1.667%.\nOn a $2,038 position, ~$34 is the floor you can't fall below.", s:"What is maintenance %"}
     ],
     trading:[
       {b:"Plan the trade. Trade the plan.", s:""},
@@ -216,16 +224,29 @@
     }
     delete decks.quotes;
   }
+  // one-time merge of any newly-seeded cards (keeps your own edits and deletions)
+  var SEED_VERSION=2;
+  try{
+    var sv=parseInt(localStorage.getItem("refdeck_v")||"1",10);
+    if(sv<SEED_VERSION){
+      ["info","trading","life"].forEach(function(k){
+        var have={}; decks[k].forEach(function(c){ if(c&&c.s) have[c.s]=1; });
+        SEED[k].forEach(function(c){ if(c.s && !have[c.s]) decks[k].push(JSON.parse(JSON.stringify(c))); });
+      });
+      localStorage.setItem("refdeck_v", String(SEED_VERSION));
+    }
+  }catch(e){}
   function save(){ try{ localStorage.setItem("refdeck", JSON.stringify(decks)); }catch(e){} }
 
   var tab="info", idx=0, editing=null, playing=false, timer=null;
   var order=[], pos=0, shuffled=false;
   function deck(){ return decks[tab]; }
   function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;} return a; }
+  function activeIdxs(){ var r=[], L=deck(); for(var i=0;i<L.length;i++){ if(!L[i].off) r.push(i); } return r; }
   function rebuildOrder(keep){
-    var n=deck().length; order=[]; for(var i=0;i<n;i++) order.push(i);
+    order=activeIdxs();
     if(shuffled) shuffle(order);
-    pos = (keep!=null) ? Math.max(0,order.indexOf(keep)) : 0;
+    pos = (keep!=null && order.indexOf(keep)>=0) ? order.indexOf(keep) : 0;
   }
 
   // ---- viewer ----
@@ -248,23 +269,26 @@
 
   function renderCard(){
     var list=deck();
-    if(idx>=list.length) idx=0;
-    if(!list.length){
-      cardWrap.hidden=true; emptyMsg.hidden=false; cardSmall.textContent="";
-      counter.textContent="0 / 0"; return;
+    if(!order.length) rebuildOrder(idx);
+    if(!order.length){
+      cardWrap.hidden=true; emptyMsg.hidden=false;
+      emptyMsg.textContent = list.length ? "All cards here are hidden — turn some back on in Edit cards." : "No cards yet — hit “Edit cards” to add one.";
+      cardSmall.textContent=""; counter.textContent="0 / 0"; return;
     }
+    if(pos>=order.length) pos=0;
+    idx=order[pos];
     cardWrap.hidden=false; emptyMsg.hidden=true;
     var c=list[idx];
     cardBig.textContent=c.b;
     if(c.e){ cardEg.textContent=c.e; cardEg.hidden=false; } else { cardEg.hidden=true; cardEg.textContent=""; }
     cardSmall.textContent=c.s||"";
-    counter.textContent=(idx+1)+" / "+list.length;
+    counter.textContent=(pos+1)+" / "+order.length;
     fitText();
   }
 
   function go(n){
-    var len=deck().length; if(!len) return;
-    if(order.length!==len) rebuildOrder(idx);
+    if(!order.length) rebuildOrder(idx);
+    if(!order.length){ renderCard(); return; }
     pos+=n;
     if(pos>=order.length){ if(shuffled) rebuildOrder(); pos=0; }
     else if(pos<0){ pos=order.length-1; }
@@ -291,6 +315,11 @@
     shuffled=!shuffled;
     shuffleBtn.classList.toggle("on",shuffled);
     rebuildOrder(idx);
+  });
+
+  $("hideBtn").addEventListener("click",function(){
+    var list=deck(); if(!order.length) return;
+    if(list[idx]){ list[idx].off=true; order=[]; save(); renderCard(); if(!editor.hidden) renderList(); }
   });
 
   // ---- fullscreen ----
@@ -350,7 +379,11 @@
       del.addEventListener("click",function(){
         list.splice(i,1); if(editing===i) resetAdd(); order=[]; save(); renderCard(); renderList();
       });
-      act.appendChild(ed); act.appendChild(del);
+      if(c.off) li.classList.add("hiddenCard");
+      var eye=document.createElement("button"); eye.className=c.off?"eye off":"eye"; eye.textContent=c.off?"Hidden":"Shown";
+      eye.title="Show or hide this card in the slideshow";
+      eye.addEventListener("click",function(){ c.off=!c.off; order=[]; save(); renderCard(); renderList(); });
+      act.appendChild(eye); act.appendChild(ed); act.appendChild(del);
       li.appendChild(txt); li.appendChild(act);
       cardList.appendChild(li);
     });
@@ -392,6 +425,7 @@
     else if(e.key===" "||e.key==="Spacebar"){ e.preventDefault(); togglePlay(); }
     else if(e.key==="f"||e.key==="F"){ e.preventDefault(); $("fsBtn").click(); }
     else if(e.key==="s"||e.key==="S"){ e.preventDefault(); $("shuffleBtn").click(); }
+    else if(e.key==="h"||e.key==="H"){ e.preventDefault(); $("hideBtn").click(); }
   });
 
   renderCard(); renderList();
