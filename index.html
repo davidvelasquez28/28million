@@ -1,330 +1,90 @@
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Liquidation Calculator</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<title>Trading Hub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-  /* Layout: one centered column — direction toggle, inputs, leverage slider, big results. Isolated margin only. */
+  /* Layout: centered column of big tappable tool tiles linking to each page. */
   :root{
-    --bg:#f6f7f9;
-    --surface:#ffffff;
-    --surface2:#f1f3f6;
-    --fg:#10131a;
-    --muted:#626b7a;
-    --border:#e3e7ee;
-    --accent:#0d9488;
-    --accent-soft:#e6f5f3;
-    --long:#0f9d58;
-    --short:#e5484d;
-    --warn:#d9822b;
+    --bg:#f6f7f9;--surface:#ffffff;--fg:#10131a;--muted:#626b7a;
+    --border:#e3e7ee;--accent:#0d9488;--accent-soft:#e6f5f3;
     --font-ui:"IBM Plex Sans",system-ui,sans-serif;
-    --font-num:"IBM Plex Mono",ui-monospace,monospace;
   }
   @media (prefers-color-scheme:dark){
     :root:not([data-theme="light"]){
-      --bg:#0d1016;--surface:#161b24;--surface2:#1c232e;--fg:#e8ecf2;--muted:#8b94a4;
-      --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;
-      --long:#3fcf8e;--short:#f0616d;--warn:#e3a008;color-scheme:dark;
+      --bg:#0d1016;--surface:#161b24;--fg:#e8ecf2;--muted:#8b94a4;
+      --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;color-scheme:dark;
     }
   }
   :root[data-theme="dark"]{
-    --bg:#0d1016;--surface:#161b24;--surface2:#1c232e;--fg:#e8ecf2;--muted:#8b94a4;
-    --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;
-    --long:#3fcf8e;--short:#f0616d;--warn:#e3a008;color-scheme:dark;
+    --bg:#0d1016;--surface:#161b24;--fg:#e8ecf2;--muted:#8b94a4;
+    --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;color-scheme:dark;
   }
-
   *{box-sizing:border-box}
   body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.45}
   .wrap{
-    max-width:560px;margin:0 auto;
+    max-width:520px;margin:0 auto;
     padding-left:max(16px,env(safe-area-inset-left,0px));
     padding-right:max(16px,env(safe-area-inset-right,0px));
-    padding-block:26px 44px;
+    padding-block:40px 48px;
   }
-  h1{font-weight:700;font-size:clamp(1.5rem,5vw,1.95rem);letter-spacing:-.02em;margin:0 0 3px}
-  .sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
-  .sub b{color:var(--accent)}
+  h1{font-weight:700;font-size:clamp(1.7rem,6vw,2.2rem);letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:.95rem;margin:0 0 26px}
 
-  /* direction toggle */
-  .dir{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
-  .dir button{
-    font:inherit;font-weight:600;font-size:1rem;cursor:pointer;padding:12px;
-    background:var(--surface);color:var(--muted);border:1.5px solid var(--border);border-radius:11px;
-    transition:border-color .12s,color .12s,background .12s;
+  .tiles{display:flex;flex-direction:column;gap:12px}
+  .tile{
+    display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 18px;
+    transition:border-color .12s,transform .05s;
   }
-  .dir button.on[data-d="long"]{color:#fff;background:var(--long);border-color:var(--long)}
-  .dir button.on[data-d="short"]{color:#fff;background:var(--short);border-color:var(--short)}
-  .dir button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-
-  /* input fields */
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
-  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
-  .field.full{grid-column:1 / -1}
-  .field label{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
-  .field label .opt{text-transform:none;letter-spacing:0;font-weight:400;opacity:.7}
-  .inp{
-    display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);
-    border-radius:10px;overflow:hidden;
+  .tile:hover{border-color:var(--accent)}
+  .tile:active{transform:translateY(1px)}
+  .tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tile.soon{opacity:.55;pointer-events:none}
+  .tmark{
+    flex-shrink:0;width:44px;height:44px;border-radius:11px;background:var(--accent-soft);
+    display:grid;place-items:center;font-size:1.3rem;
   }
-  .inp:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-  .inp input{
-    font-family:var(--font-num);font-size:1.05rem;font-variant-numeric:tabular-nums;
-    flex:1;min-width:0;width:100%;background:none;color:var(--fg);border:none;padding:10px 12px;
-  }
-  .inp input:focus{outline:none}
-  .inp .unit-btn{
-    font:inherit;font-size:.8rem;font-weight:600;color:var(--accent);cursor:pointer;
-    background:var(--accent-soft);border:none;border-left:1px solid var(--border);
-    padding:0 11px;align-self:stretch;
-  }
-  .inp .suffix{font-size:.82rem;color:var(--muted);padding:0 11px;font-weight:500}
+  .tbody{flex:1;min-width:0}
+  .tname{font-weight:600;font-size:1.08rem;display:flex;align-items:center;gap:8px}
+  .tdesc{color:var(--muted);font-size:.9rem;margin-top:1px}
+  .pill{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:999px}
+  .arr{color:var(--muted);font-size:1.2rem;flex-shrink:0}
 
-  /* leverage */
-  .lev-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 16px;margin-bottom:16px}
-  .lev-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
-  .lev-top .lab{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
-  .lev-val{font-family:var(--font-num);font-weight:600;font-size:1.6rem;color:var(--accent)}
-  input[type=range]{width:100%;accent-color:var(--accent);height:24px}
-  .lev-ends{display:flex;justify-content:space-between;font-family:var(--font-num);font-size:.75rem;color:var(--muted);margin-top:2px}
-
-  /* results */
-  .hero{
-    background:var(--surface);border:1px solid var(--border);border-radius:14px;
-    padding:18px 18px 16px;margin-bottom:14px;text-align:center;
-  }
-  .hero .lab{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
-  .hero .liq{font-family:var(--font-num);font-weight:600;font-size:clamp(2.4rem,12vw,3.4rem);color:var(--short);letter-spacing:-.01em;line-height:1.1;margin:4px 0 2px}
-  .hero .room{font-size:.9rem;color:var(--muted)}
-  .hero .room b{color:var(--fg);font-family:var(--font-num)}
-
-  .rows{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
-  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border)}
-  .row:first-child{border-top:none}
-  .row .k{font-size:.9rem;color:var(--muted)}
-  .row .v{font-family:var(--font-num);font-weight:600;font-size:1.02rem;font-variant-numeric:tabular-nums;text-align:right}
-  .row .v small{font-weight:400;color:var(--muted);font-size:.8rem}
-  .v.risk{color:var(--warn)}
-  .v.gain{color:var(--long)}
-  .v.loss{color:var(--short)}
-
-  .note{font-size:.82rem;color:var(--muted);margin:16px 2px 0;line-height:1.5}
-  .note b{color:var(--accent)}
-  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
-  .seg button{font:inherit;font-size:.82rem;cursor:pointer;background:var(--surface);color:var(--muted);border:none;padding:4px 10px;font-weight:600}
-  .seg button.on{background:var(--accent-soft);color:var(--accent)}
-
-  @media (max-width:420px){ .grid{grid-template-columns:1fr} }
+  .foot{color:var(--muted);font-size:.82rem;margin-top:24px;line-height:1.55}
+  .foot code{font-family:ui-monospace,monospace;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:1px 5px}
 </style>
 
 <div class="wrap">
-  <h1>Liquidation Calculator</h1>
-  <p class="sub"><b>Isolated margin</b> · one position at a time</p>
+  <h1>Trading Hub</h1>
+  <p class="sub">Your tools, one tap away.</p>
 
-  <div class="dir" role="group" aria-label="Direction">
-    <button data-d="long" class="on">Buy / Long</button>
-    <button data-d="short">Sell / Short</button>
+  <div class="tiles">
+    <a class="tile" href="calculator.html">
+      <span class="tmark">▲</span>
+      <span class="tbody">
+        <span class="tname">Liquidation Calculator</span>
+        <span class="tdesc">Size a trade, see your liq price and what you're risking.</span>
+      </span>
+      <span class="arr">→</span>
+    </a>
+
+    <a class="tile" href="deck.html">
+      <span class="tmark">◆</span>
+      <span class="tbody">
+        <span class="tname">Refresher Deck</span>
+        <span class="tdesc">Flip through your trading facts and quotes. Fullscreen it.</span>
+      </span>
+      <span class="arr">→</span>
+    </a>
+
+    <a class="tile soon" href="journal.html">
+      <span class="tmark">●</span>
+      <span class="tbody">
+        <span class="tname">Daily Journal <span class="pill">soon</span></span>
+        <span class="tdesc">Screenshots by timeframe, green/yellow/red days, export the day.</span>
+      </span>
+      <span class="arr">→</span>
+    </a>
   </div>
 
-  <div class="grid">
-    <div class="field">
-      <label for="entry">Entry price</label>
-      <div class="inp"><input id="entry" type="text" inputmode="decimal" autocomplete="off" placeholder="27354"></div>
-    </div>
-    <div class="field">
-      <label for="size">Size</label>
-      <div class="inp">
-        <input id="size" type="text" inputmode="decimal" autocomplete="off" placeholder="2000">
-        <button class="unit-btn" id="unitBtn" title="Switch units">USDC</button>
-      </div>
-    </div>
-    <div class="field">
-      <label for="maxlev">Coin max leverage</label>
-      <div class="inp"><input id="maxlev" type="text" inputmode="numeric" autocomplete="off" placeholder="30"><span class="suffix">x</span></div>
-    </div>
-    <div class="field">
-      <label for="balance">Account balance <span class="opt">· optional</span></label>
-      <div class="inp"><input id="balance" type="text" inputmode="decimal" autocomplete="off" placeholder="167"><span class="suffix">USDC</span></div>
-    </div>
-  </div>
-
-  <div class="lev-card">
-    <div class="lev-top">
-      <span class="lab">Leverage</span>
-      <span class="lev-val" id="levVal">26x</span>
-    </div>
-    <input type="range" id="levRange" min="1" max="30" step="1" value="26" aria-label="Leverage">
-    <div class="lev-ends"><span>1x</span><span id="levMaxLbl">30x</span></div>
-  </div>
-
-  <div class="grid">
-    <div class="field">
-      <label for="tp">Take-profit price <span class="opt">· optional</span></label>
-      <div class="inp"><input id="tp" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></div>
-    </div>
-    <div class="field">
-      <label for="sl">Stop-loss price <span class="opt">· optional</span></label>
-      <div class="inp"><input id="sl" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></div>
-    </div>
-  </div>
-
-  <div class="hero">
-    <div class="lab">Liquidation price</div>
-    <div class="liq" id="liqOut">—</div>
-    <div class="room" id="roomOut">—</div>
-  </div>
-
-  <div class="rows" id="rows">
-    <div class="row"><span class="k">Order value (size)</span><span class="v" id="notionalOut">—</span></div>
-    <div class="row"><span class="k">Margin required (you post)</span><span class="v" id="marginOut">—</span></div>
-    <div class="row"><span class="k">Maintenance margin (floor)</span><span class="v" id="maintOut">—</span></div>
-    <div class="row"><span class="k">At risk if liquidated</span><span class="v risk" id="riskOut">—</span></div>
-    <div class="row" id="rowAcct" hidden><span class="k">Account if liquidated</span><span class="v" id="acctOut">—</span></div>
-    <div class="row" id="rowLoss" hidden><span class="k">Loss at stop</span><span class="v loss" id="lossOut">—</span></div>
-    <div class="row" id="rowGain" hidden><span class="k">Gain at target</span><span class="v gain" id="gainOut">—</span></div>
-    <div class="row" id="rowRR" hidden><span class="k">Risk : Reward</span><span class="v" id="rrOut">—</span></div>
-  </div>
-
-  <p class="note" id="noteOut"><b>Isolated:</b> only the margin you post is at risk — the rest of your account is walled off. Maintenance floor = 1 ÷ (2 × coin max leverage).</p>
+  <p class="foot">Add more tools by copying one <code>&lt;a class="tile"&gt;</code> block and changing the link and text.</p>
 </div>
-
-<script>
-(function(){
-  "use strict";
-
-  var $ = function(id){ return document.getElementById(id); };
-  var num = function(v){ var n=parseFloat(String(v).replace(/[,$\s]/g,"")); return isFinite(n)?n:null; };
-  var fmtP = function(n){ return n.toLocaleString("en-US",{maximumFractionDigits:2}); };
-  var fmtUsd = function(n){ return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); };
-
-  var state = {
-    dir:"long", entry:"", size:"", unit:"usdc", maxlev:"30", lev:26, balance:"", tp:"", sl:""
-  };
-  // restore
-  try{ var saved=JSON.parse(localStorage.getItem("liqcalc")||"null"); if(saved) Object.assign(state,saved); }catch(e){}
-
-  var entryEl=$("entry"), sizeEl=$("size"), maxlevEl=$("maxlev"), balEl=$("balance"),
-      tpEl=$("tp"), slEl=$("sl"), unitBtn=$("unitBtn"), levRange=$("levRange"), levVal=$("levVal"),
-      levMaxLbl=$("levMaxLbl");
-
-  function save(){ try{ localStorage.setItem("liqcalc", JSON.stringify(state)); }catch(e){} }
-
-  function applyToInputs(){
-    entryEl.value=state.entry; sizeEl.value=state.size; maxlevEl.value=state.maxlev;
-    balEl.value=state.balance; tpEl.value=state.tp; slEl.value=state.sl;
-    unitBtn.textContent = state.unit==="usdc" ? "USDC" : "coins";
-    document.querySelectorAll(".dir button").forEach(function(b){
-      b.classList.toggle("on", b.getAttribute("data-d")===state.dir);
-    });
-    var mx = Math.max(1, Math.min(200, parseInt(state.maxlev,10)||30));
-    levRange.max = mx; levMaxLbl.textContent = mx+"x";
-    if(state.lev>mx) state.lev=mx;
-    levRange.value = state.lev; levVal.textContent = state.lev+"x";
-  }
-
-  function compute(){
-    var entry=num(state.entry), size=num(state.size), maxlev=num(state.maxlev),
-        bal=num(state.balance), tp=num(state.tp), sl=num(state.sl), lev=state.lev;
-    var out={};
-    if(entry===null || size===null || !maxlev || maxlev<1 || !lev){ return null; }
-
-    var notional = state.unit==="usdc" ? size : size*entry;   // USDC size
-    var coins    = state.unit==="usdc" ? (entry? size/entry : null) : size;
-    if(notional<=0 || entry<=0) return null;
-
-    var mmf = 1/(2*maxlev);
-    var margin = notional/lev;
-    var maint  = notional*mmf;
-    var liq = state.dir==="long"
-      ? entry*(1 - 1/lev)/(1 - mmf)
-      : entry*(1 + 1/lev)/(1 + mmf);
-
-    var roomPts = state.dir==="long" ? (entry-liq) : (liq-entry);
-    var roomPct = roomPts/entry*100;
-
-    out.liq=liq; out.notional=notional; out.margin=margin; out.maint=maint;
-    out.roomPts=roomPts; out.roomPct=roomPct; out.risk=margin;
-    out.dir=state.dir;
-    if(bal!==null) out.acctAfter = bal - margin;
-
-    if(coins!==null && sl!==null){
-      out.lossSL = state.dir==="long" ? coins*(entry-sl) : coins*(sl-entry);
-    }
-    if(coins!==null && tp!==null){
-      out.gainTP = state.dir==="long" ? coins*(tp-entry) : coins*(entry-tp);
-    }
-    if(out.lossSL!=null && out.gainTP!=null && out.lossSL>0){
-      out.rr = out.gainTP/out.lossSL;
-    }
-    return out;
-  }
-
-  function render(){
-    var o=compute();
-    var liqOut=$("liqOut"), roomOut=$("roomOut");
-    if(!o){
-      liqOut.textContent="—"; roomOut.textContent="Fill in entry, size & leverage";
-      ["notionalOut","marginOut","maintOut","riskOut"].forEach(function(id){ $(id).textContent="—"; });
-      ["rowAcct","rowLoss","rowGain","rowRR"].forEach(function(id){ $(id).hidden=true; });
-      return;
-    }
-    liqOut.textContent = fmtP(o.liq);
-    liqOut.style.color = "var(--short)";
-    var dirWord = o.dir==="long" ? "down" : "up";
-    roomOut.innerHTML = "<b>"+fmtP(Math.abs(o.roomPts))+"</b> away ("+Math.abs(o.roomPct).toFixed(2)+"% "+dirWord+")";
-
-    $("notionalOut").innerHTML = fmtUsd(o.notional)+" <small>USDC</small>";
-    $("marginOut").innerHTML   = fmtUsd(o.margin)+" <small>USDC</small>";
-    $("maintOut").innerHTML    = fmtUsd(o.maint)+" <small>USDC</small>";
-    $("riskOut").innerHTML     = "~"+fmtUsd(o.risk)+" <small>USDC</small>";
-
-    if(o.acctAfter!=null){
-      var b=num(state.balance);
-      $("acctOut").innerHTML = fmtUsd(b)+" → <b style='font-family:var(--font-num)'>"+fmtUsd(o.acctAfter)+"</b> <small>USDC</small>";
-      $("rowAcct").hidden=false;
-    } else $("rowAcct").hidden=true;
-
-    if(o.lossSL!=null){ $("lossOut").innerHTML = "−"+fmtUsd(Math.abs(o.lossSL))+" <small>USDC</small>"; $("rowLoss").hidden=false; }
-    else $("rowLoss").hidden=true;
-    if(o.gainTP!=null){ $("gainOut").innerHTML = "+"+fmtUsd(Math.abs(o.gainTP))+" <small>USDC</small>"; $("rowGain").hidden=false; }
-    else $("rowGain").hidden=true;
-    if(o.rr!=null){ $("rrOut").textContent = "1 : "+o.rr.toFixed(2); $("rowRR").hidden=false; }
-    else $("rowRR").hidden=true;
-  }
-
-  // ---- wire inputs ----
-  function bind(el,key){
-    el.addEventListener("input",function(){ state[key]=el.value; save();
-      if(key==="maxlev") applyToInputs();
-      render();
-    });
-  }
-  bind(entryEl,"entry"); bind(sizeEl,"size"); bind(maxlevEl,"maxlev");
-  bind(balEl,"balance"); bind(tpEl,"tp"); bind(slEl,"sl");
-
-  unitBtn.addEventListener("click",function(){
-    state.unit = state.unit==="usdc" ? "coins" : "usdc";
-    unitBtn.textContent = state.unit==="usdc" ? "USDC" : "coins";
-    save(); render();
-  });
-
-  document.querySelectorAll(".dir button").forEach(function(b){
-    b.addEventListener("click",function(){
-      state.dir=b.getAttribute("data-d");
-      document.querySelectorAll(".dir button").forEach(function(x){ x.classList.toggle("on",x===b); });
-      save(); render();
-    });
-  });
-
-  levRange.addEventListener("input",function(){
-    state.lev=parseInt(levRange.value,10);
-    levVal.textContent=state.lev+"x";
-    save(); render();
-  });
-
-  // ---- example defaults on first open ----
-  var isFresh = !state.entry && !state.size;
-  if(isFresh){
-    state.entry="27354"; state.size="2000"; state.maxlev="30"; state.lev=26; state.balance="167";
-  }
-  applyToInputs();
-  render();
-})();
-</script>
