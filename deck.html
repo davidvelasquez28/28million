@@ -322,14 +322,7 @@
     if(!order.length) rebuildOrder(idx);
     if(!order.length){ renderCard(); return; }
     pos+=n;
-    if(pos>=order.length){
-      var last=idx;                       // the card just shown at the end of this pass
-      if(shuffled){
-        rebuildOrder();                   // fresh shuffle for the next full pass
-        if(order.length>1 && order[0]===last){ var sw=order[0]; order[0]=order[1]; order[1]=sw; }  // no seam repeat
-      }
-      pos=0;
-    }
+    if(pos>=order.length){ pos=0; }       // loop the SAME shuffled order: every card plays before any repeats
     else if(pos<0){ pos=order.length-1; }
     idx=order[pos]; renderCard();
   }
