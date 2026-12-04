@@ -222,7 +222,11 @@
        e:"$2,038 position at 26x → margin = 2,038 ÷ 26 = $78.39 of your cash locked. The rest of the size is borrowed.", s:"What is margin"},
       {b:"Maintenance % is the least margin a position can have before it's liquidated — the hard floor.\nIt sets where your liquidation price lands: lower % = more room.",
        e:"30x coin → 1 ÷ (2 × 30) = 1.667%.\nOn a $2,038 position, ~$34 is the floor you can't fall below.", s:"What is maintenance %",
-       more:"## Why it exists\nWhen you open a leveraged trade, you put down a little and the exchange lends you the rest. On the short, you controlled $2,000 of position but only put down $78 of your own money.\nTheir problem: if the trade moves against you, your $78 gets eaten away. If it hit zero, the next dollar of loss would come out of their pocket — and they'll never allow that.\nSo they draw a line: you must always keep a tiny cushion of your own money in the trade. The second it drops to that line, they close you out while there's still money to cover it. **That line is the maintenance margin.**\n## Watch it happen\n- You short **$2,000** at 26x. Your own money in the trade = **$78**.\n- The maintenance line here = 1.667% of the position = **~$33**.\n- Price rises (bad for a short). Your $78 shrinks: $70 → $60 → $45…\n- The moment losses eat it down to **$33**, you're closed. Done.\n- So you could lose **$78 − $33 = $45** before getting wiped. **That $45 of room is exactly what the liquidation price measures.**\n## Why 'half of max leverage'?\nThe formula is 1 ÷ (2 × max leverage). Where's the 2 from?\n- At max leverage (30x), your deposit is 1 ÷ 30 = 3.33% of the position.\n- They set the maintenance line at **half of that = 1.667%**.\n- Why half, not zero? Liquidating isn't instant — when they close you, price is still moving. They need you out while there's still a cushion, so the sale covers the loan. The 'half' is their safety buffer."}
+       more:"## Why it exists\nWhen you open a leveraged trade, you put down a little and the exchange lends you the rest. On the short, you controlled $2,000 of position but only put down $78 of your own money.\nTheir problem: if the trade moves against you, your $78 gets eaten away. If it hit zero, the next dollar of loss would come out of their pocket — and they'll never allow that.\nSo they draw a line: you must always keep a tiny cushion of your own money in the trade. The second it drops to that line, they close you out while there's still money to cover it. **That line is the maintenance margin.**\n## Watch it happen\n- You short **$2,000** at 26x. Your own money in the trade = **$78**.\n- The maintenance line here = 1.667% of the position = **~$33**.\n- Price rises (bad for a short). Your $78 shrinks: $70 → $60 → $45…\n- The moment losses eat it down to **$33**, you're closed. Done.\n- So you could lose **$78 − $33 = $45** before getting wiped. **That $45 of room is exactly what the liquidation price measures.**\n## Why 'half of max leverage'?\nThe formula is 1 ÷ (2 × max leverage). Where's the 2 from?\n- At max leverage (30x), your deposit is 1 ÷ 30 = 3.33% of the position.\n- They set the maintenance line at **half of that = 1.667%**.\n- Why half, not zero? Liquidating isn't instant — when they close you, price is still moving. They need you out while there's still a cushion, so the sale covers the loan. The 'half' is their safety buffer."},
+      {b:"Leverage sets WHERE your liquidation price is.\nSize sets HOW MUCH you lose when you hit it.\nDifferent dials — they don't fight each other.",
+       e:"Short 27,021, want liq at 27,537 → dial leverage to ~28x (size doesn't move liq). Want the wipeout to cost $30 → set size to ~$840 (margin = 840 ÷ 28 = $30).",
+       s:"Size vs leverage",
+       more:"## The one that trips people up\nPosition size does NOT move your liquidation price. At all. Look at the formula — size isn't in it:\nliq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)\nOnly leverage, entry, and the maintenance floor matter. So if you want liquidation at a certain price, **leverage is the only dial that moves it.**\n## So what does size do?\nSize sets how much money is on the line. Your margin — the cash you post, and roughly what you lose if you're wiped — is size ÷ leverage. Same leverage, double the size → **same liquidation price, double the loss.**\n## Dial them separately\n- Want liquidation at a certain price? → turn **leverage** until the liq price lands there.\n- Want the wipeout to cost a set amount? → turn **size** until margin reads that.\nExample: short 27,021, max lev 30.\n- ~28x puts liq ≈ 27,530.\n- $840 size at 28x → margin 840 ÷ 28 = **$30**.\n- Bump size to $1,680 and liq stays at 27,530 — you'd just lose **$60** instead of $30."}
     ],
     trading:[
       {b:"Plan the trade. Trade the plan.", s:""},
@@ -248,7 +252,7 @@
     delete decks.quotes;
   }
   // one-time merge of any newly-seeded cards (keeps your own edits and deletions)
-  var SEED_VERSION=3;
+  var SEED_VERSION=4;
   try{
     var sv=parseInt(localStorage.getItem("refdeck_v")||"1",10);
     if(sv<SEED_VERSION){
@@ -318,7 +322,14 @@
     if(!order.length) rebuildOrder(idx);
     if(!order.length){ renderCard(); return; }
     pos+=n;
-    if(pos>=order.length){ if(shuffled) rebuildOrder(); pos=0; }
+    if(pos>=order.length){
+      var last=idx;                       // the card just shown at the end of this pass
+      if(shuffled){
+        rebuildOrder();                   // fresh shuffle for the next full pass
+        if(order.length>1 && order[0]===last){ var sw=order[0]; order[0]=order[1]; order[1]=sw; }  // no seam repeat
+      }
+      pos=0;
+    }
     else if(pos<0){ pos=order.length-1; }
     idx=order[pos]; renderCard();
   }
