@@ -81,6 +81,32 @@
   .rbtn.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
   .morebtn{display:block;margin:14px auto 0;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;color:var(--fg);background:none;border:none;border-bottom:1.5px solid var(--fg);padding:2px 0}
   .morebtn:hover{color:var(--muted);border-color:var(--muted)}
+  /* three buttons under a card */
+  .cardbtns{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:center;margin:14px auto 0}
+  .cardbtn{font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;color:var(--fg);background:none;border:none;border-bottom:1.5px solid var(--fg);padding:2px 0}
+  .cardbtn:hover{color:var(--muted);border-color:var(--muted)}
+  /* practice popup */
+  .pp-q{font-size:1.12rem;font-weight:600;line-height:1.45;margin:0 0 18px}
+  .pp-ans{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .pp-ans input{font:inherit;font-size:1.05rem;width:170px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg)}
+  .pp-ans input:focus{outline:2px solid var(--accent);border-color:var(--fg)}
+  .pp-unit{color:var(--muted);font-size:1rem}
+  .pp-opts{display:flex;flex-direction:column;gap:9px;margin-bottom:8px}
+  .pp-opt{font:inherit;font-size:1rem;text-align:left;cursor:pointer;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;line-height:1.4}
+  .pp-opt:hover:not(:disabled){border-color:var(--fg)}
+  .pp-opt.correct{border-color:#12a150;background:rgba(18,161,80,.10)}
+  .pp-opt.wrong{border-color:#d33;background:rgba(221,51,51,.08)}
+  .pp-opt:disabled{cursor:default}
+  .pp-verdict{font-weight:700;font-size:1.05rem;margin:6px 0 10px}
+  .pp-verdict.ok{color:#12a150}
+  .pp-verdict.no{color:#d33}
+  .pp-sol{font-size:1rem;line-height:1.55;color:var(--fg);background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:14px;white-space:pre-line}
+  .pp-row{display:flex;gap:10px;flex-wrap:wrap}
+  .pp-btn{font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;border-radius:9px;padding:10px 16px;border:1px solid var(--fg)}
+  .pp-btn.solid{background:var(--fg);color:#fff;border-color:var(--fg)}
+  .pp-btn.ghost{background:none;color:var(--fg)}
+  .ex-list{margin:0;padding-left:20px}
+  .ex-list li{margin:0 0 11px;font-size:1.02rem;line-height:1.5}
   .dd{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:60;padding:20px}
   .dd.open{display:flex}
   .dd-panel{position:relative;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:30px 26px 26px}
@@ -165,7 +191,11 @@
       <div class="empty-msg" id="emptyMsg" hidden>No cards yet — hit “Edit cards” to add one.</div>
     </div>
     <div class="card-small" id="cardSmall"></div>
-    <button class="morebtn" id="moreBtn" hidden>Want to know more?</button>
+    <div class="cardbtns" id="cardBtns" hidden>
+      <button class="cardbtn" id="moreBtn" hidden>Want to know more?</button>
+      <button class="cardbtn" id="exBtn" hidden>Examples</button>
+      <button class="cardbtn" id="prBtn" hidden>Practice this</button>
+    </div>
     <div class="vctrl">
       <button class="rbtn" id="prev" aria-label="Previous" title="Previous (←)">‹</button>
       <span class="counter" id="counter">0 / 0</span>
@@ -182,6 +212,12 @@
         <div class="dd-body" id="ddBody"></div>
       </div>
     </div>
+    <div class="dd" id="pp">
+      <div class="dd-panel">
+        <button class="dd-close" id="ppClose" aria-label="Close">✕</button>
+        <div class="dd-body" id="ppBody"></div>
+      </div>
+    </div>
   </div>
 
   <div class="editor" id="editor" hidden>
@@ -189,6 +225,11 @@
       <textarea id="addBig" placeholder="Main point or formula — the big part"></textarea>
       <textarea id="addEg" placeholder="Example — concrete numbers (optional)"></textarea>
       <textarea id="addMore" placeholder="Deep dive (optional) — shown behind ‘Want to know more?’. Use ## heading, - bullet, **bold**."></textarea>
+      <textarea id="addEx" placeholder="Examples (optional) — one per line, shown behind ‘Examples’."></textarea>
+      <div style="font-size:.82rem;color:var(--muted);margin:4px 0 -3px">Practice — multiple choice (optional)</div>
+      <input id="addPrQ" type="text" placeholder="Practice question (optional)">
+      <textarea id="addPrOpts" placeholder="Answer choices — one per line. Put the CORRECT answer on the first line."></textarea>
+      <input id="addPrWhy" type="text" placeholder="Why the answer is right (optional, shown after they answer)">
       <div style="display:flex;gap:10px;align-items:center">
         <button type="button" class="link" id="addImgBtn">Add screenshot</button>
         <span id="addImgStatus" style="font-size:.82rem;color:var(--muted)"></span>
@@ -221,55 +262,81 @@
       {b:"Cross = your whole account can get blown.\nIsolated = only that position's margin gets blown.",
        e:"You have $167, post $78 on a short.\nIsolated: a wipe costs $78 → $89 left.\nCross: a wipe can take all $167.", shot:"order",hl:[0.025,0.027,0.317,0.074],
        s:"Cross vs Isolated",
+       ex:["Isolated short, $78 posted on a $167 account → worst case you lose the $78 and keep ~$89.","Cross short, same $167 account → a bad enough move can pull on all $167 to keep the trade alive, then wipe it.","Two trades on cross → a loss on one can eat the margin that's holding the other one open."],
+       pr:{t:"mc",q:"You open an ISOLATED short and post $80 margin. Price runs to your liquidation price. What happens to your account?",o:["You lose the $80 margin; the rest of your account is safe","Your whole account balance is wiped","You lose nothing — isolated protects you fully","You end up owing the exchange money"],a:0,w:"Isolated walls off that $80. The wall is the most that one trade can lose. Everything behind it is untouched."},
        more:"## The one difference\nBoth modes let you borrow to trade. The only difference is **how much of your money is standing behind the trade.**\n## Isolated\nYou fence off a set amount for this one trade. That fenced money is the only thing that can be lost here. Post $78 and the worst case is losing that $78 — the rest of your account sits behind a wall the trade can't reach.\n- Use it when you want a hard cap on the damage from one position.\n## Cross\nYour whole balance is backing every open trade. There's no wall. A trade going bad keeps pulling from your full balance to stay alive, right up until the account is empty.\n- Use it when you want trades to share one big cushion so a brief spike doesn't wipe a single position.\n- The risk: one bad trade can take everything.\n## Rule of thumb\nIsolated = known, capped loss per trade. Cross = one shared pool, bigger blow-up if it goes wrong."},
       {b:"Maintenance floor = 1 ÷ (2 × coin max leverage)",
        e:"Coin max leverage 30x:\n1 ÷ (2 × 30) = 1.667%", shot:"summary",hl:[0.018,0.561,0.967,0.112],
        s:"The hidden number",
+       ex:["30x coin → 1 ÷ (2 × 30) = 1.667%.","50x coin → 1 ÷ (2 × 50) = 1.0% (higher max lev, lower floor).","10x coin → 1 ÷ (2 × 10) = 5.0% (lower max lev, fatter floor)."],
+       pr:{t:"calc",g:"maintPct"},
        more:"## What this number is\nEvery coin has a 'maintenance %' — the smallest cushion a position is allowed to have before it gets force-closed. It's the number that quietly decides where your liquidation price sits. You never type it in; the exchange sets it from the coin's max leverage.\n## Where the formula comes from\nmaintenance % = 1 ÷ (2 × max leverage)\n- At max leverage, your own money in the trade is 1 ÷ max leverage of the position. For a 30x coin that's 1 ÷ 30 = 3.33%.\n- The exchange sets the danger line at **half** of that: 1 ÷ (2 × 30) = 1.667%.\n## Why half?\nClosing you out isn't instant — price keeps moving while they sell you out. They want you gone while there's still a cushion left to cover what they lent you, so the line sits at half your thinnest deposit, not at zero. That gap is their safety buffer.\n## Why you care\nLower maintenance % → the danger line is further away → your liquidation price gives you more room. A coin with higher max leverage has a lower floor, which is part of why high-leverage coins can sit right on the edge."},
       {b:"liq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)",
        e:"Short, 27,354 at 26x:\n27,354 × (1 + 1/26) ÷ (1 + 0.0167) = 27,940", shot:"order",hl:[0.019,0.696,0.963,0.043],
        s:"Short liquidation",
+       ex:["Short 27,354, 26x, max lev 30 → 27,354 × (1 + 1/26) ÷ (1 + 0.0167) = 27,940 (~2.1% up).","Same short at 10x → liq ~29,600 — far more room than 26x.","Short 50,000, 20x, max lev 40 → 50,000 × (1 + 1/20) ÷ (1 + 0.0125) = 51,852."],
+       pr:{t:"calc",g:"liqShort"},
        more:"## What liquidation price means\nIt's the price where your cushion runs out and the trade gets force-closed. On a short you lose when price goes **up**, so the liquidation price sits **above** your entry.\n## Reading the formula\nliq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)\n- **entry** — where you got in.\n- **1 ÷ leverage** — how big a move eats your whole deposit. At 26x, 1 ÷ 26 = 3.85%. So a ~3.85% move up would empty your margin…\n- **÷ (1 + maintenance%)** — …but they close you a hair early, by the maintenance cushion, so the real trigger is a touch closer.\n## The worked number\nShort at 27,354, 26x, 1.667% floor:\n27,354 × (1 + 1/26) ÷ (1 + 0.0167) = **27,940**.\nThat's about 586 points, ~2.1% above entry. Price touches 27,940 and you're out.\n## What moves it\nOnly entry, leverage, and the coin's maintenance % are in here. **Your size is not.** Want the liq price further away? Lower the leverage."},
       {b:"liq = entry × (1 − 1/leverage) ÷ (1 − maintenance%)",
        e:"Long, 27,327 at 26x:\n27,327 × (1 − 1/26) ÷ (1 − 0.0167) = 26,721", shot:"order",hl:[0.019,0.696,0.963,0.043],
        s:"Long liquidation",
+       ex:["Long 27,327, 26x, max lev 30 → 27,327 × (1 − 1/26) ÷ (1 − 0.0167) = 26,721 (~2.2% down).","Same long at 10x → liq ~24,900 — much more room.","Long 50,000, 20x, max lev 40 → 50,000 × (1 − 1/20) ÷ (1 − 0.0125) = 48,101."],
+       pr:{t:"calc",g:"liqLong"},
        more:"## What liquidation price means\nThe price where your cushion is gone and the trade is force-closed. On a long you lose when price goes **down**, so the liquidation price sits **below** your entry.\n## Reading the formula\nliq = entry × (1 − 1/leverage) ÷ (1 − maintenance%)\n- It's the short formula with the signs flipped, because the danger is now to the downside.\n- **1 ÷ leverage** is still how big a move wipes your deposit (3.85% at 26x). Subtracting it drops the price below entry.\n- **÷ (1 − maintenance%)** nudges the trigger up a little, since they close you before the cushion fully empties.\n## The worked number\nLong at 27,327, 26x, 1.667% floor:\n27,327 × (1 − 1/26) ÷ (1 − 0.0167) = **26,721**.\nAbout 606 points, ~2.2% below entry.\n## What moves it\nSame as the short: only entry, leverage, and maintenance %. Size isn't in it. Lower leverage = liq further below you = more breathing room."},
       {b:"Margin you post = position size ÷ leverage",
        e:"$2,038 size at 26x:\n2,038 ÷ 26 = $78.39", shot:"order",hl:[0.019,0.77,0.963,0.037],
        s:"Margin",
+       ex:["$2,038 size at 26x → 2,038 ÷ 26 = $78.39 locked.","Same $2,038 size at 10x → $203.80 locked (same size, more of your own cash).","$10,000 size at 50x → $200 locked."],
+       pr:{t:"calc",g:"margin"},
        more:"## Why size ÷ leverage\nLeverage is a multiplier on your own cash. Post $1 at 26x and you're controlling $26 of position. Turn that around: to control a $26 position at 26x, you only have to put down $1.\nSo to find the cash you must post, you undo the multiplier — you **divide the position by the leverage.**\nmargin = position size ÷ leverage\n## Why both numbers are needed\n- **Position size** is how big the trade is — the total you're controlling.\n- **Leverage** is how much of that you're allowed to control per dollar.\nSize alone doesn't tell you your cash in — a $2,000 position costs $78 at 26x but $200 at 10x. Leverage alone doesn't either — 26x means nothing until you say 26x of what. You need both to know how much of your own money is actually locked up.\n## The worked number\n$2,038 position at 26x:\n2,038 ÷ 26 = **$78.39**. That's the cash pulled from your balance and held while the trade is open. The other ~$1,960 is borrowed.\n## The flip side\nHigher leverage → you divide by a bigger number → less cash locked for the same size. That frees up money, but it also drags your liquidation price closer. Cheaper to open, faster to die."},
       {b:"Higher leverage → liquidation moves closer.\nLower leverage → liquidation moves farther away.",
        e:"Short at 27,354:\n26x → liq 27,940 (close)\n10x → liq ~29,600 (farther)", shot:"order",hl:[0.348,0.027,0.311,0.074],
        s:"Leverage (isolated)",
+       ex:["Short 27,354: 26x → liq 27,940 (close). 10x → liq ~29,600 (far).","Drop from 25x to 5x and your liq moves from ~2% away to ~20% away.","Same entry every time — only the leverage dial moved the danger line."],
+       pr:{t:"mc",q:"Same short, same entry. You raise leverage from 10x to 26x. What happens to your liquidation price?",o:["It moves closer to your entry","It moves farther away","It doesn't move — size controls the liq price","It drops to zero"],a:0,w:"Higher leverage = thinner deposit = a smaller move wipes you = the liq price creeps toward your entry."},
        more:"## What leverage actually does here\nPeople think leverage is 'how much I'm betting.' It isn't. **Leverage sets how far price can move against you before you're wiped.** That's the whole job.\n## Why higher = closer\nYour deposit covers a move of 1 ÷ leverage before it's gone.\n- 26x → 1 ÷ 26 = 3.85% of room.\n- 10x → 1 ÷ 10 = 10% of room.\n- 5x → 1 ÷ 5 = 20% of room.\nMore leverage means a thinner deposit, so a smaller move empties it and the liquidation price creeps toward your entry.\n## The worked number\nShort at 27,354:\n- 26x → liq ≈ 27,940 (about 586 points away)\n- 10x → liq ≈ 29,600 (thousands of points away)\nSame entry, same coin — just a different dial, and the danger line jumps.\n## The real choice\nLeverage isn't 'how aggressive am I.' It's 'how much room do I want before this trade kills itself.' Pick it from where your stop is, not from how confident you feel."},
       {b:"On isolated, a liquidation costs you the margin you posted — not your whole account.",
        e:"Posted $78 margin:\nliquidation costs ~$78, the rest of the account survives.", shot:"order",hl:[0.019,0.77,0.963,0.037],
        s:"What you lose",
+       ex:["Isolated, posted $78 → liquidation costs ~$78, account keeps ~$89.","Isolated, posted $200 → a wipe costs ~$200 (plus a small fee and a bit of slippage).","Bigger margin posted = bigger loss at liq, but still only the walled-off amount."],
+       pr:{t:"mc",q:"Isolated short, you posted $78 margin on a $167 account, and you get liquidated. Roughly what's left?",o:["~$89 — the account minus the $78 margin","$0 — everything's gone","$167 — liquidation is free","$78"],a:0,w:"You lose about the posted margin ($78). The rest (~$89) survives behind the isolated wall."},
        more:"## What a liquidation actually costs\nOn isolated, getting liquidated costs you the **margin you posted for that trade** — roughly. Not your account. Not the full position size. Just the fenced-off cash behind that one trade.\n## Why only that\nIsolated means you walled off a set amount for the trade. That wall is the most it can lose. When price hits your liquidation point, your deposit is spent and they close you — the wall stops the damage right there.\n## The worked number\nPosted $78 margin on a short:\n- Price runs to your liq price → the $78 is gone.\n- The rest of your $167 account is untouched → you've still got ~$89.\n## The catch\nIt's 'roughly' the margin because liquidation isn't free or instant — there's often a small fee and a bit of slippage as they close you, so you can lose a hair more than the posted margin. But the account behind the wall is safe. That's the entire point of isolated."},
       {b:"Pick entry + stop. Decide the $ you'll lose if stopped.\nThat sets your size — not the other way around.",
        e:"Long 27,354, stop 27,200 (154 away).\nWilling to lose $30 → 30 ÷ 154 = 0.195 coins (~$5,300).", shot:"order",hl:[0.019,0.263,0.963,0.143],
        s:"Size from risk",
+       ex:["Long 27,354, stop 27,200 (154 pts), risk $30 → 30 ÷ 154 = 0.195 coins (~$5,300).","Same stop, risk $60 → 0.390 coins. Double the risk, double the size.","Tighter stop 27,300 (54 pts), risk $30 → 0.556 coins — tighter stop means a bigger size for the same $ risk."],
+       pr:{t:"calc",g:"sizeFromRisk"},
        more:"## The backwards way most people do it\nMost people pick a size first ('I'll buy 0.2 coins') and find out what they're risking only after it goes wrong. Flip it: **decide your loss first, and let that decide your size.**\n## The three steps\n1. Pick your entry and your stop — the price where you admit you're wrong and get out.\n2. Measure the gap between them, in points.\n3. Decide the dollars you're willing to lose if the stop hits.\nThen: **size (in coins) = dollars you'll risk ÷ points to your stop.**\n## Why this works\nEvery coin of size loses you '(points to stop)' dollars if the stop hits. So if you know the total dollars you'll tolerate and the loss per coin, dividing gives you exactly how many coins keeps the damage at that number.\n## The worked number\nLong 27,354, stop 27,200 → 154 points of risk.\nWilling to lose $30:\n30 ÷ 154 = **0.195 coins** (~$5,300 of position).\nIf it stops out, you lose ~$30 — the number you chose up front, not a surprise.\n## Why it matters\nYour loss becomes a decision, not an accident. Every trade risks the same controlled amount whether the stop is tight or wide — the size adjusts to keep the dollars fixed."},
       {b:"Margin is the slice of your own money you lock up to open a trade. Leverage turns it into a bigger position.",
        e:"$2,038 position at 26x → margin = 2,038 ÷ 26 = $78.39 of your cash locked. The rest of the size is borrowed.", shot:"order",hl:[0.019,0.77,0.963,0.037],
        s:"What is margin",
+       ex:["$2,038 at 26x → $78.39 of your cash frozen, ~$1,960 borrowed.","Close the trade → the $78.39 comes back, plus or minus your profit or loss.","Initial margin = the $78.39 to open. Maintenance margin = the ~$34 floor you can't fall under."],
+       pr:{t:"mc",q:"What is the margin you post to open a trade?",o:["Your own money, locked up as a deposit, returned when you close","A fee the exchange keeps","The total size of your position","Money you borrow from the exchange"],a:0,w:"Margin is your own cash, frozen as a deposit. Close the trade and it comes back, plus or minus your PnL."},
        more:"## The plain meaning\nMargin is **your own money, set aside and frozen, to back a trade.** It's not a fee and it's not spent — it's held. Close the trade and it comes back, plus or minus your profit or loss.\n## Why it exists\nYou're borrowing to trade bigger than your cash allows. The exchange wants a deposit before it lends — skin in the game, so the first losses come out of your pocket, not theirs. That deposit is the margin.\n## How it connects to leverage\nLeverage decides how little margin you can get away with. More leverage → smaller deposit for the same position → more of the trade is borrowed.\n- $2,038 position at 26x → margin = 2,038 ÷ 26 = **$78.39** held, ~$1,960 borrowed.\n- Same position at 10x → margin = $204 held, less borrowed.\n## Two margins, don't mix them up\n- **Initial margin** — the deposit to open the trade (the $78.39 above).\n- **Maintenance margin** — the thin cushion you must never fall below, or you're liquidated (~$34 on this trade).\nYou post the first. You get wiped if you breach the second."},
       {b:"Maintenance % is the least margin a position can have before it's liquidated — the hard floor.\nIt sets where your liquidation price lands: lower % = more room.",
        e:"30x coin → 1 ÷ (2 × 30) = 1.667%.\nOn a $2,038 position, ~$34 is the floor you can't fall below.", shot:"summary",hl:[0.018,0.561,0.967,0.112],
        s:"What is maintenance %",
+       ex:["30x coin, $2,038 position → floor = 1.667% × 2,038 = ~$34.","If your margin erodes down to $34, you're liquidated.","50x coin → floor is only 1.0%, so liq sits closer to entry."],
+       pr:{t:"calc",g:"maintDollars"},
        more:"## Why it exists\nWhen you open a leveraged trade, you put down a little and the exchange lends you the rest. On the short, you controlled $2,000 of position but only put down $78 of your own money.\nTheir problem: if the trade moves against you, your $78 gets eaten away. If it hit zero, the next dollar of loss would come out of their pocket — and they'll never allow that.\nSo they draw a line: you must always keep a tiny cushion of your own money in the trade. The second it drops to that line, they close you out while there's still money to cover it. **That line is the maintenance margin.**\n## Watch it happen\n- You short **$2,000** at 26x. Your own money in the trade = **$78**.\n- The maintenance line here = 1.667% of the position = **~$33**.\n- Price rises (bad for a short). Your $78 shrinks: $70 → $60 → $45…\n- The moment losses eat it down to **$33**, you're closed. Done.\n- So you could lose **$78 − $33 = $45** before getting wiped. **That $45 of room is exactly what the liquidation price measures.**\n## Why 'half of max leverage'?\nThe formula is 1 ÷ (2 × max leverage). Where's the 2 from?\n- At max leverage (30x), your deposit is 1 ÷ 30 = 3.33% of the position.\n- They set the maintenance line at **half of that = 1.667%**.\n- Why half, not zero? Liquidating isn't instant — when they close you, price is still moving. They need you out while there's still a cushion, so the sale covers the loan. The 'half' is their safety buffer."},
       {b:"Leverage sets WHERE your liquidation price is.\nSize sets HOW MUCH you lose when you hit it.\nDifferent dials — they don't fight each other.",
        e:"Short 27,021, want liq at 27,537 → dial leverage to ~28x (size doesn't move liq). Want the wipeout to cost $30 → set size to ~$840 (margin = 840 ÷ 28 = $30).",
        shot:"order",hl:[0.348,0.027,0.311,0.074],
        s:"Size vs leverage",
+       ex:["Short 27,021 at 28x → liq ~27,530 no matter the size.","$840 size at 28x → lose ~$30 at liq. $1,680 at 28x → same liq, lose ~$60.","Want liq at 27,530 AND a $30 max loss → 28x sets the price, $840 size sets the loss."],
+       pr:{t:"mc",q:"You double your position size but keep the same leverage. What happens to your liquidation price?",o:["Nothing — size isn't in the liq formula","It moves closer","It moves farther away","It doubles"],a:0,w:"Size doesn't touch the liq price. It only changes how much you lose when you hit it. Leverage is what moves the liq price."},
        more:"## The one that trips people up\nPosition size does NOT move your liquidation price. At all. Look at the formula — size isn't in it:\nliq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)\nOnly leverage, entry, and the maintenance floor matter. So if you want liquidation at a certain price, **leverage is the only dial that moves it.**\n## So what does size do?\nSize sets how much money is on the line. Your margin — the cash you post, and roughly what you lose if you're wiped — is size ÷ leverage. Same leverage, double the size → **same liquidation price, double the loss.**\n## Dial them separately\n- Want liquidation at a certain price? → turn **leverage** until the liq price lands there.\n- Want the wipeout to cost a set amount? → turn **size** until margin reads that.\nExample: short 27,021, max lev 30.\n- ~28x puts liq ≈ 27,530.\n- $840 size at 28x → margin 840 ÷ 28 = **$30**.\n- Bump size to $1,680 and liq stays at 27,530 — you'd just lose **$60** instead of $30."},
       {b:"The close % is just what fraction of your position you're closing — no profit math baked in. Pick 83%, you close 83% of your size.",
        e:"Full size 0.0959 → close 83% → 0.0795 closed (~$2,150 of value). Size, value, and profit all scale together.",
        s:"The close % slider",
+       ex:["Full size 0.0959, close 83% → 0.0795 coins closed (~$2,150).","Close 50% of 0.0959 → 0.0480 coins.","Want to pull $1,000 off a $2,579 position → 1,000 ÷ 2,579 = 39%."],
+       pr:{t:"calc",g:"closeAmount"},
        more:"## What the slider does\nAt 83%, you're closing 83% of your open position. The token number is just your full size × the %:\n0.0959 × 83% = 0.0795 XYZ100. The USDC figure is the dollar value of that chunk.\n## Two ways to set it\n- Drag the slider to the % you want.\n- Or type a dollar amount straight into the Size box — want to pull exactly $2,000 off? Type 2000 and it sets the % for you.\n## Closing a set dollar amount\nGoing the other way — 'I want to close $X worth':\n**% = (dollars you want ÷ total position value) × 100**\nExample: close $1,000 of a $2,579 position → 1000 ÷ 2579 = **39%**."},
       {b:"Whatever % of your position you close, you lock in that same % of your current profit.\nProfit locked = % × live PnL.",
        e:"Live PnL +$30.50 → close 50% locks ~$15.25 · close 83% locks ~$25.32 · close 100% takes all $30.50.",
        s:"Close % = profit %",
+       ex:["Live PnL +$30.50, close 50% → lock ~$15.25.","Close 83% → lock ~$25.32. Close 100% → take all $30.50.","The % you close is the % of your profit you walk away with."],
+       pr:{t:"calc",g:"profitLocked"},
        more:"## The one rule\nThe close % isn't separate from your profit — it IS the fraction of your profit you're taking off the table.\n**Profit locked = (percentage) × (your live PnL)**\n## At +$30.50 live PnL\n- 25% → 0.0240 tokens → ~$645 → locks ~$7.63\n- 50% → 0.0480 → ~$1,290 → locks ~$15.25\n- 75% → 0.0719 → ~$1,934 → locks ~$22.88\n- 83% → 0.0795 → ~$2,150 → locks ~$25.32\n- 100% → 0.0959 → ~$2,579 → locks ~$30.50\n## Note\nThose dollar figures move with price — your PnL is live, so check it when you actually close. But the rule never changes: the % you pick is the % of your profit you walk away with."}
     ],
     trading:[
@@ -296,7 +363,7 @@
     delete decks.quotes;
   }
   // one-time merge of any newly-seeded cards (keeps your own edits and deletions)
-  var SEED_VERSION=9;
+  var SEED_VERSION=10;
   try{
     var sv=parseInt(localStorage.getItem("refdeck_v")||"1",10);
     if(sv<SEED_VERSION){
@@ -308,6 +375,8 @@
           else {
             var ex=byLabel[sc.s];
             if(sc.more && !ex.more) ex.more=sc.more;
+            if(sc.ex && !ex.ex) ex.ex=JSON.parse(JSON.stringify(sc.ex));   // backfill examples
+            if(sc.pr && !ex.pr) ex.pr=JSON.parse(JSON.stringify(sc.pr));   // backfill practice
             if(sc.shot){ ex.shot=sc.shot; ex.hl=sc.hl; delete ex.img; }   // switch to full-image highlight
             else if(sc.img && !ex.img) ex.img=sc.img;
           }
@@ -318,6 +387,56 @@
     }
   }catch(e){}
   function save(){ try{ localStorage.setItem("refdeck", JSON.stringify(decks)); }catch(e){} }
+
+  // ---- practice problem generators ----
+  function ri(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }           // random int a..b
+  function pk(a){ return a[Math.floor(Math.random()*a.length)]; }           // pick one
+  function thou(n){ return n.toLocaleString("en-US"); }                     // 27940 -> "27,940"
+  var GEN={
+    maintPct:function(){
+      var mx=pk([10,20,25,30,40,50]); var a=1/(2*mx)*100;
+      return {q:"A coin's max leverage is "+mx+"x. What is its maintenance % (the floor)?",unit:"%",answer:a,tol:0.03,
+        sol:"maintenance % = 1 ÷ (2 × max lev)\n= 1 ÷ (2 × "+mx+") = "+a.toFixed(3)+"%"};
+    },
+    maintDollars:function(){
+      var mx=pk([20,25,30,40]); var size=ri(5,40)*100; var pct=1/(2*mx); var a=size*pct;
+      return {q:"Position size is $"+thou(size)+" on a "+mx+"x-max coin. What's the maintenance floor, in dollars?",unit:"$",answer:a,tol:Math.max(0.5,a*0.01),
+        sol:"floor = size × 1 ÷ (2 × max lev)\n= "+thou(size)+" × "+(pct*100).toFixed(3)+"% = $"+a.toFixed(2)};
+    },
+    liqShort:function(){
+      var entry=ri(200,900)*100, mx=pk([20,25,30,40]), lev=ri(5,mx), m=1/(2*mx);
+      var a=entry*(1+1/lev)/(1+m);
+      return {q:"Short at "+thou(entry)+", "+lev+"x, coin max lev "+mx+"x. What's the liquidation price?",unit:"",answer:a,tol:Math.max(2,a*0.0015),
+        sol:thou(entry)+" × (1 + 1/"+lev+") ÷ (1 + "+(m*100).toFixed(3)+"%)\n= "+thou(Math.round(a))};
+    },
+    liqLong:function(){
+      var entry=ri(200,900)*100, mx=pk([20,25,30,40]), lev=ri(5,mx), m=1/(2*mx);
+      var a=entry*(1-1/lev)/(1-m);
+      return {q:"Long at "+thou(entry)+", "+lev+"x, coin max lev "+mx+"x. What's the liquidation price?",unit:"",answer:a,tol:Math.max(2,a*0.0015),
+        sol:thou(entry)+" × (1 − 1/"+lev+") ÷ (1 − "+(m*100).toFixed(3)+"%)\n= "+thou(Math.round(a))};
+    },
+    margin:function(){
+      var size=ri(5,200)*100, lev=pk([5,10,15,20,25,26,30,40,50]); var a=size/lev;
+      return {q:"Position size $"+thou(size)+" at "+lev+"x. How much margin do you post?",unit:"$",answer:a,tol:Math.max(0.5,a*0.01),
+        sol:"margin = size ÷ leverage\n= "+thou(size)+" ÷ "+lev+" = $"+a.toFixed(2)};
+    },
+    sizeFromRisk:function(){
+      var entry=ri(200,900)*100, pts=pk([50,80,100,120,150,200,250]), risk=pk([20,30,40,50,75,100]);
+      var a=risk/pts;
+      return {q:"Entry "+thou(entry)+", your stop is "+pts+" points away, and you'll risk $"+risk+". What size, in coins?",unit:" coins",answer:a,tol:Math.max(0.0005,a*0.015),
+        sol:"size = dollars risked ÷ points to stop\n= "+risk+" ÷ "+pts+" = "+a.toFixed(4)+" coins"};
+    },
+    closeAmount:function(){
+      var size=ri(200,1500)/10000, pct=pk([25,50,75,83,100]); var a=size*pct/100;
+      return {q:"Full position is "+size.toFixed(4)+" coins. You close "+pct+"%. How many coins is that?",unit:" coins",answer:a,tol:Math.max(0.0002,a*0.01),
+        sol:size.toFixed(4)+" × "+pct+"% = "+a.toFixed(4)+" coins"};
+    },
+    profitLocked:function(){
+      var pnl=ri(100,800)/10, pct=pk([25,50,75,83,100]); var a=pnl*pct/100;
+      return {q:"Your live PnL is +$"+pnl.toFixed(2)+". You close "+pct+"%. How much profit do you lock in?",unit:"$",answer:a,tol:Math.max(0.05,a*0.01),
+        sol:"locked = PnL × %\n= "+pnl.toFixed(2)+" × "+pct+"% = $"+a.toFixed(2)};
+    }
+  };
 
   var tab="info", idx=0, editing=null, playing=false, timer=null;
   var order=[], pos=0, shuffled=false;
@@ -370,7 +489,7 @@
     if(!order.length){
       cardWrap.hidden=true; emptyMsg.hidden=false;
       emptyMsg.textContent = list.length ? "All cards here are hidden — turn some back on in Edit cards." : "No cards yet — hit “Edit cards” to add one.";
-      cardSmall.textContent=""; $("moreBtn").hidden=true; $("cardShot").hidden=true; counter.textContent="0 / 0"; return;
+      cardSmall.textContent=""; $("cardBtns").hidden=true; $("cardShot").hidden=true; counter.textContent="0 / 0"; return;
     }
     if(pos>=order.length) pos=0;
     idx=order[pos];
@@ -379,7 +498,9 @@
     cardBig.textContent=c.b;
     if(c.e){ cardEg.textContent=c.e; cardEg.hidden=false; } else { cardEg.hidden=true; cardEg.textContent=""; }
     cardSmall.textContent=c.s||"";
-    $("moreBtn").hidden = !c.more;
+    var hasMore=!!c.more, hasEx=!!(c.ex&&c.ex.length), hasPr=!!c.pr;
+    $("moreBtn").hidden=!hasMore; $("exBtn").hidden=!hasEx; $("prBtn").hidden=!hasPr;
+    $("cardBtns").hidden=!(hasMore||hasEx||hasPr);
     var cs=$("cardShot"), csi=$("cardShotImg"), shl=$("shotHl");
     var src = (c.shot && IMAGES[c.shot]) ? IMAGES[c.shot] : (c.img||null);
     if(src){
@@ -442,12 +563,80 @@
     if(inList) html+="</ul>";
     return html;
   }
+  function esc2(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function inlB(s){ return esc2(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"); }
+
   $("moreBtn").addEventListener("click",function(){
     var c=deck()[idx]; if(!c||!c.more) return;
     $("ddBody").innerHTML=renderMore(c.more); $("dd").classList.add("open");
   });
+  $("exBtn").addEventListener("click",function(){
+    var c=deck()[idx]; if(!c||!c.ex||!c.ex.length) return;
+    var html="<h3>Examples</h3><ul class='ex-list'>";
+    c.ex.forEach(function(x){ html+="<li>"+inlB(x)+"</li>"; });
+    html+="</ul>";
+    $("ddBody").innerHTML=html; $("dd").classList.add("open");
+  });
   $("ddClose").addEventListener("click",function(){ $("dd").classList.remove("open"); });
   $("dd").addEventListener("click",function(e){ if(e.target===$("dd")) $("dd").classList.remove("open"); });
+
+  // ---- practice ----
+  var curProb=null;
+  function parseNum(s){ return parseFloat(String(s).replace(/[,$%\s]/g,"")); }
+  $("prBtn").addEventListener("click",function(){
+    var c=deck()[idx]; if(!c||!c.pr) return;
+    $("pp").classList.add("open"); newProblem();
+  });
+  $("ppClose").addEventListener("click",function(){ $("pp").classList.remove("open"); });
+  $("pp").addEventListener("click",function(e){ if(e.target===$("pp")) $("pp").classList.remove("open"); });
+
+  function newProblem(){
+    var c=deck()[idx]; if(!c||!c.pr) return;
+    var pr=c.pr, body=$("ppBody"), html="";
+    if(pr.t==="calc"){
+      var g=GEN[pr.g]; if(!g){ body.innerHTML="<p>No problem available for this card.</p>"; return; }
+      curProb=g();
+      html+="<p class='pp-q'>"+esc2(curProb.q)+"</p>";
+      html+="<div class='pp-ans'><input id='ppInput' type='text' inputmode='decimal' placeholder='Your answer'><span class='pp-unit'>"+esc2(curProb.unit||"")+"</span></div>";
+      html+="<div id='ppResult'></div>";
+      html+="<div class='pp-row'><button class='pp-btn solid' id='ppCheck'>Check</button><button class='pp-btn ghost' id='ppNew'>New problem</button></div>";
+      body.innerHTML=html;
+      $("ppCheck").addEventListener("click",checkCalc);
+      $("ppNew").addEventListener("click",newProblem);
+      var inp=$("ppInput"); inp.focus();
+      inp.addEventListener("keydown",function(e){ if(e.key==="Enter") checkCalc(); });
+    } else { // multiple choice — shuffle so the right answer isn't always in the same spot
+      var pairs=pr.o.map(function(o,i){ return {o:o, correct:(i===(pr.a||0))}; });
+      shuffle(pairs);
+      var cidx=0; pairs.forEach(function(p,i){ if(p.correct) cidx=i; });
+      curProb={mc:true, opts:pairs, correct:cidx, w:pr.w||""};
+      html+="<p class='pp-q'>"+esc2(pr.q)+"</p><div class='pp-opts' id='ppOpts'>";
+      pairs.forEach(function(p,i){ html+="<button class='pp-opt' data-i='"+i+"'>"+esc2(p.o)+"</button>"; });
+      html+="</div><div id='ppResult'></div><div class='pp-row'><button class='pp-btn ghost' id='ppNew' hidden>Try again</button></div>";
+      body.innerHTML=html;
+      body.querySelectorAll(".pp-opt").forEach(function(btn){
+        btn.addEventListener("click",function(){ checkMC(parseInt(btn.getAttribute("data-i"),10)); });
+      });
+      $("ppNew").addEventListener("click",newProblem);
+    }
+  }
+  function checkCalc(){
+    if(!curProb) return;
+    var v=parseNum($("ppInput").value), res=$("ppResult");
+    if(isNaN(v)){ res.innerHTML="<div class='pp-verdict no'>Type a number first.</div>"; return; }
+    var ok=Math.abs(v-curProb.answer)<=curProb.tol;
+    res.innerHTML="<div class='pp-verdict "+(ok?"ok":"no")+"'>"+(ok?"Correct.":"Not quite.")+"</div>"+
+      "<div class='pp-sol'>"+esc2(curProb.sol)+"</div>";
+  }
+  function checkMC(choice){
+    if(!curProb) return;
+    var opts=$("ppOpts").querySelectorAll(".pp-opt");
+    opts.forEach(function(b,i){ b.disabled=true; if(i===curProb.correct) b.classList.add("correct"); });
+    var ok=choice===curProb.correct;
+    if(!ok && opts[choice]) opts[choice].classList.add("wrong");
+    $("ppResult").innerHTML="<div class='pp-verdict "+(ok?"ok":"no")+"'>"+(ok?"Correct.":"Not quite.")+"</div><div class='pp-sol'>"+esc2(curProb.w||"")+"</div>";
+    var nb=$("ppNew"); if(nb) nb.hidden=false;
+  }
 
   // ---- fullscreen ----
   $("fsBtn").addEventListener("click",function(){
@@ -468,6 +657,7 @@
 
   // ---- editor ----
   var editor=$("editor"), addBig=$("addBig"), addEg=$("addEg"), addMore=$("addMore"), addSmall=$("addSmall"),
+      addEx=$("addEx"), addPrQ=$("addPrQ"), addPrOpts=$("addPrOpts"), addPrWhy=$("addPrWhy"),
       addBtn=$("addBtn"), cancelEdit=$("cancelEdit"), cardList=$("cardList");
 
   var addImgData="";
@@ -491,12 +681,24 @@
     if(!editor.hidden) renderList();
   });
 
-  function resetAdd(){ editing=null; addBig.value=""; addEg.value=""; addMore.value=""; addSmall.value=""; addImgData=""; updImgStatus(); addBtn.textContent="Add card"; cancelEdit.hidden=true; }
+  function resetAdd(){ editing=null; addBig.value=""; addEg.value=""; addMore.value=""; addSmall.value=""; addEx.value=""; addPrQ.value=""; addPrOpts.value=""; addPrWhy.value=""; addImgData=""; updImgStatus(); addBtn.textContent="Add card"; cancelEdit.hidden=true; }
   addBtn.addEventListener("click",function(){
     var b=addBig.value.trim(); if(!b) { addBig.focus(); return; }
     var e=addEg.value.trim(), mo=addMore.value.trim(), s=addSmall.value.trim();
-    if(editing!=null){ deck()[editing]={b:b,e:e,more:mo,img:addImgData,s:s}; }
-    else { deck().push({b:b,e:e,more:mo,img:addImgData,s:s}); idx=deck().length-1; }
+    var exArr=addEx.value.split("\n").map(function(x){return x.trim();}).filter(Boolean);
+    var prQ=addPrQ.value.trim();
+    var prOpts=addPrOpts.value.split("\n").map(function(x){return x.trim();}).filter(Boolean);
+    var cur=(editing!=null)?(deck()[editing]||{}):{};
+    var card={b:b,e:e,more:mo,s:s};
+    if(addImgData){ card.img=addImgData; }                       // new upload wins
+    else if(cur.shot){ card.shot=cur.shot; card.hl=cur.hl; }     // keep a built-in highlighted screenshot
+    else if(cur.img){ card.img=cur.img; }                        // keep an uploaded one
+    if(exArr.length) card.ex=exArr;
+    if(prQ && prOpts.length>=2){ card.pr={t:"mc",q:prQ,o:prOpts,a:0,w:addPrWhy.value.trim()}; }
+    else if(cur.pr){ card.pr=cur.pr; }                           // keep existing (e.g. a built-in calc problem)
+    if(cur.off) card.off=true;
+    if(editing!=null){ deck()[editing]=card; }
+    else { deck().push(card); idx=deck().length-1; }
     order=[]; save(); resetAdd(); renderCard(); renderList();
   });
   cancelEdit.addEventListener("click",resetAdd);
@@ -512,11 +714,16 @@
       if(c.e){ var eg=document.createElement("div"); eg.className="ce"; eg.textContent="e.g. "+c.e; txt.appendChild(eg); }
       if(c.s){ var s=document.createElement("div"); s.className="cs"; s.textContent=c.s; txt.appendChild(s); }
       if(c.more){ var md=document.createElement("div"); md.className="ce"; md.textContent="＋ deep dive"; txt.appendChild(md); }
+      if(c.ex&&c.ex.length){ var exb=document.createElement("div"); exb.className="ce"; exb.textContent="＋ examples ("+c.ex.length+")"; txt.appendChild(exb); }
+      if(c.pr){ var prb=document.createElement("div"); prb.className="ce"; prb.textContent="＋ practice ("+(c.pr.t==="mc"?"multiple choice":"auto numbers")+")"; txt.appendChild(prb); }
       if(c.img||c.shot){ var im=document.createElement("div"); im.className="ce"; im.textContent="＋ screenshot"; txt.appendChild(im); }
       var act=document.createElement("div"); act.className="cact";
       var ed=document.createElement("button"); ed.textContent="Edit";
       ed.addEventListener("click",function(){
         editing=i; addBig.value=c.b; addEg.value=c.e||""; addMore.value=c.more||""; addImgData=c.img||""; updImgStatus(); addSmall.value=c.s||"";
+        addEx.value=(c.ex||[]).join("\n");
+        if(c.pr && c.pr.t==="mc"){ addPrQ.value=c.pr.q||""; addPrOpts.value=(c.pr.o||[]).join("\n"); addPrWhy.value=c.pr.w||""; }
+        else { addPrQ.value=""; addPrOpts.value=""; addPrWhy.value=""; }
         addBtn.textContent="Save changes"; cancelEdit.hidden=false; addBig.focus();
       });
       var del=document.createElement("button"); del.textContent="Delete";
