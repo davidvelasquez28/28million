@@ -57,7 +57,7 @@
   .shot-hl{position:absolute;background:rgba(255,224,0,.30);border:2px solid rgba(235,180,0,.95);border-radius:3px;pointer-events:none;mix-blend-mode:multiply}
   .card-big{
     line-height:1.12;font-weight:600;letter-spacing:-.01em;
-    white-space:pre-line;overflow-wrap:anywhere;
+    white-space:pre-line;overflow-wrap:break-word;word-break:normal;hyphens:none;
   }
   .card-eg{
     font-size:.44em;color:var(--muted);line-height:1.3;font-weight:400;
@@ -220,31 +220,40 @@
     info:[
       {b:"Cross = your whole account can get blown.\nIsolated = only that position's margin gets blown.",
        e:"You have $167, post $78 on a short.\nIsolated: a wipe costs $78 → $89 left.\nCross: a wipe can take all $167.", shot:"order",hl:[0.025,0.027,0.317,0.074],
-       s:"Cross vs Isolated"},
+       s:"Cross vs Isolated",
+       more:"## The one difference\nBoth modes let you borrow to trade. The only difference is **how much of your money is standing behind the trade.**\n## Isolated\nYou fence off a set amount for this one trade. That fenced money is the only thing that can be lost here. Post $78 and the worst case is losing that $78 — the rest of your account sits behind a wall the trade can't reach.\n- Use it when you want a hard cap on the damage from one position.\n## Cross\nYour whole balance is backing every open trade. There's no wall. A trade going bad keeps pulling from your full balance to stay alive, right up until the account is empty.\n- Use it when you want trades to share one big cushion so a brief spike doesn't wipe a single position.\n- The risk: one bad trade can take everything.\n## Rule of thumb\nIsolated = known, capped loss per trade. Cross = one shared pool, bigger blow-up if it goes wrong."},
       {b:"Maintenance floor = 1 ÷ (2 × coin max leverage)",
        e:"Coin max leverage 30x:\n1 ÷ (2 × 30) = 1.667%", shot:"summary",hl:[0.018,0.561,0.967,0.112],
-       s:"The hidden number"},
+       s:"The hidden number",
+       more:"## What this number is\nEvery coin has a 'maintenance %' — the smallest cushion a position is allowed to have before it gets force-closed. It's the number that quietly decides where your liquidation price sits. You never type it in; the exchange sets it from the coin's max leverage.\n## Where the formula comes from\nmaintenance % = 1 ÷ (2 × max leverage)\n- At max leverage, your own money in the trade is 1 ÷ max leverage of the position. For a 30x coin that's 1 ÷ 30 = 3.33%.\n- The exchange sets the danger line at **half** of that: 1 ÷ (2 × 30) = 1.667%.\n## Why half?\nClosing you out isn't instant — price keeps moving while they sell you out. They want you gone while there's still a cushion left to cover what they lent you, so the line sits at half your thinnest deposit, not at zero. That gap is their safety buffer.\n## Why you care\nLower maintenance % → the danger line is further away → your liquidation price gives you more room. A coin with higher max leverage has a lower floor, which is part of why high-leverage coins can sit right on the edge."},
       {b:"liq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)",
        e:"Short, 27,354 at 26x:\n27,354 × (1 + 1/26) ÷ (1 + 0.0167) = 27,940", shot:"order",hl:[0.019,0.696,0.963,0.043],
-       s:"Short liquidation"},
+       s:"Short liquidation",
+       more:"## What liquidation price means\nIt's the price where your cushion runs out and the trade gets force-closed. On a short you lose when price goes **up**, so the liquidation price sits **above** your entry.\n## Reading the formula\nliq = entry × (1 + 1/leverage) ÷ (1 + maintenance%)\n- **entry** — where you got in.\n- **1 ÷ leverage** — how big a move eats your whole deposit. At 26x, 1 ÷ 26 = 3.85%. So a ~3.85% move up would empty your margin…\n- **÷ (1 + maintenance%)** — …but they close you a hair early, by the maintenance cushion, so the real trigger is a touch closer.\n## The worked number\nShort at 27,354, 26x, 1.667% floor:\n27,354 × (1 + 1/26) ÷ (1 + 0.0167) = **27,940**.\nThat's about 586 points, ~2.1% above entry. Price touches 27,940 and you're out.\n## What moves it\nOnly entry, leverage, and the coin's maintenance % are in here. **Your size is not.** Want the liq price further away? Lower the leverage."},
       {b:"liq = entry × (1 − 1/leverage) ÷ (1 − maintenance%)",
        e:"Long, 27,327 at 26x:\n27,327 × (1 − 1/26) ÷ (1 − 0.0167) = 26,721", shot:"order",hl:[0.019,0.696,0.963,0.043],
-       s:"Long liquidation"},
+       s:"Long liquidation",
+       more:"## What liquidation price means\nThe price where your cushion is gone and the trade is force-closed. On a long you lose when price goes **down**, so the liquidation price sits **below** your entry.\n## Reading the formula\nliq = entry × (1 − 1/leverage) ÷ (1 − maintenance%)\n- It's the short formula with the signs flipped, because the danger is now to the downside.\n- **1 ÷ leverage** is still how big a move wipes your deposit (3.85% at 26x). Subtracting it drops the price below entry.\n- **÷ (1 − maintenance%)** nudges the trigger up a little, since they close you before the cushion fully empties.\n## The worked number\nLong at 27,327, 26x, 1.667% floor:\n27,327 × (1 − 1/26) ÷ (1 − 0.0167) = **26,721**.\nAbout 606 points, ~2.2% below entry.\n## What moves it\nSame as the short: only entry, leverage, and maintenance %. Size isn't in it. Lower leverage = liq further below you = more breathing room."},
       {b:"Margin you post = position size ÷ leverage",
        e:"$2,038 size at 26x:\n2,038 ÷ 26 = $78.39", shot:"order",hl:[0.019,0.77,0.963,0.037],
-       s:"Margin"},
+       s:"Margin",
+       more:"## Why size ÷ leverage\nLeverage is a multiplier on your own cash. Post $1 at 26x and you're controlling $26 of position. Turn that around: to control a $26 position at 26x, you only have to put down $1.\nSo to find the cash you must post, you undo the multiplier — you **divide the position by the leverage.**\nmargin = position size ÷ leverage\n## Why both numbers are needed\n- **Position size** is how big the trade is — the total you're controlling.\n- **Leverage** is how much of that you're allowed to control per dollar.\nSize alone doesn't tell you your cash in — a $2,000 position costs $78 at 26x but $200 at 10x. Leverage alone doesn't either — 26x means nothing until you say 26x of what. You need both to know how much of your own money is actually locked up.\n## The worked number\n$2,038 position at 26x:\n2,038 ÷ 26 = **$78.39**. That's the cash pulled from your balance and held while the trade is open. The other ~$1,960 is borrowed.\n## The flip side\nHigher leverage → you divide by a bigger number → less cash locked for the same size. That frees up money, but it also drags your liquidation price closer. Cheaper to open, faster to die."},
       {b:"Higher leverage → liquidation moves closer.\nLower leverage → liquidation moves farther away.",
        e:"Short at 27,354:\n26x → liq 27,940 (close)\n10x → liq ~29,600 (farther)", shot:"order",hl:[0.348,0.027,0.311,0.074],
-       s:"Leverage (isolated)"},
+       s:"Leverage (isolated)",
+       more:"## What leverage actually does here\nPeople think leverage is 'how much I'm betting.' It isn't. **Leverage sets how far price can move against you before you're wiped.** That's the whole job.\n## Why higher = closer\nYour deposit covers a move of 1 ÷ leverage before it's gone.\n- 26x → 1 ÷ 26 = 3.85% of room.\n- 10x → 1 ÷ 10 = 10% of room.\n- 5x → 1 ÷ 5 = 20% of room.\nMore leverage means a thinner deposit, so a smaller move empties it and the liquidation price creeps toward your entry.\n## The worked number\nShort at 27,354:\n- 26x → liq ≈ 27,940 (about 586 points away)\n- 10x → liq ≈ 29,600 (thousands of points away)\nSame entry, same coin — just a different dial, and the danger line jumps.\n## The real choice\nLeverage isn't 'how aggressive am I.' It's 'how much room do I want before this trade kills itself.' Pick it from where your stop is, not from how confident you feel."},
       {b:"On isolated, a liquidation costs you the margin you posted — not your whole account.",
        e:"Posted $78 margin:\nliquidation costs ~$78, the rest of the account survives.", shot:"order",hl:[0.019,0.77,0.963,0.037],
-       s:"What you lose"},
+       s:"What you lose",
+       more:"## What a liquidation actually costs\nOn isolated, getting liquidated costs you the **margin you posted for that trade** — roughly. Not your account. Not the full position size. Just the fenced-off cash behind that one trade.\n## Why only that\nIsolated means you walled off a set amount for the trade. That wall is the most it can lose. When price hits your liquidation point, your deposit is spent and they close you — the wall stops the damage right there.\n## The worked number\nPosted $78 margin on a short:\n- Price runs to your liq price → the $78 is gone.\n- The rest of your $167 account is untouched → you've still got ~$89.\n## The catch\nIt's 'roughly' the margin because liquidation isn't free or instant — there's often a small fee and a bit of slippage as they close you, so you can lose a hair more than the posted margin. But the account behind the wall is safe. That's the entire point of isolated."},
       {b:"Pick entry + stop. Decide the $ you'll lose if stopped.\nThat sets your size — not the other way around.",
        e:"Long 27,354, stop 27,200 (154 away).\nWilling to lose $30 → 30 ÷ 154 = 0.195 coins (~$5,300).", shot:"order",hl:[0.019,0.263,0.963,0.143],
-       s:"Size from risk"},
+       s:"Size from risk",
+       more:"## The backwards way most people do it\nMost people pick a size first ('I'll buy 0.2 coins') and find out what they're risking only after it goes wrong. Flip it: **decide your loss first, and let that decide your size.**\n## The three steps\n1. Pick your entry and your stop — the price where you admit you're wrong and get out.\n2. Measure the gap between them, in points.\n3. Decide the dollars you're willing to lose if the stop hits.\nThen: **size (in coins) = dollars you'll risk ÷ points to your stop.**\n## Why this works\nEvery coin of size loses you '(points to stop)' dollars if the stop hits. So if you know the total dollars you'll tolerate and the loss per coin, dividing gives you exactly how many coins keeps the damage at that number.\n## The worked number\nLong 27,354, stop 27,200 → 154 points of risk.\nWilling to lose $30:\n30 ÷ 154 = **0.195 coins** (~$5,300 of position).\nIf it stops out, you lose ~$30 — the number you chose up front, not a surprise.\n## Why it matters\nYour loss becomes a decision, not an accident. Every trade risks the same controlled amount whether the stop is tight or wide — the size adjusts to keep the dollars fixed."},
       {b:"Margin is the slice of your own money you lock up to open a trade. Leverage turns it into a bigger position.",
        e:"$2,038 position at 26x → margin = 2,038 ÷ 26 = $78.39 of your cash locked. The rest of the size is borrowed.", shot:"order",hl:[0.019,0.77,0.963,0.037],
-       s:"What is margin"},
+       s:"What is margin",
+       more:"## The plain meaning\nMargin is **your own money, set aside and frozen, to back a trade.** It's not a fee and it's not spent — it's held. Close the trade and it comes back, plus or minus your profit or loss.\n## Why it exists\nYou're borrowing to trade bigger than your cash allows. The exchange wants a deposit before it lends — skin in the game, so the first losses come out of your pocket, not theirs. That deposit is the margin.\n## How it connects to leverage\nLeverage decides how little margin you can get away with. More leverage → smaller deposit for the same position → more of the trade is borrowed.\n- $2,038 position at 26x → margin = 2,038 ÷ 26 = **$78.39** held, ~$1,960 borrowed.\n- Same position at 10x → margin = $204 held, less borrowed.\n## Two margins, don't mix them up\n- **Initial margin** — the deposit to open the trade (the $78.39 above).\n- **Maintenance margin** — the thin cushion you must never fall below, or you're liquidated (~$34 on this trade).\nYou post the first. You get wiped if you breach the second."},
       {b:"Maintenance % is the least margin a position can have before it's liquidated — the hard floor.\nIt sets where your liquidation price lands: lower % = more room.",
        e:"30x coin → 1 ÷ (2 × 30) = 1.667%.\nOn a $2,038 position, ~$34 is the floor you can't fall below.", shot:"summary",hl:[0.018,0.561,0.967,0.112],
        s:"What is maintenance %",
@@ -287,7 +296,7 @@
     delete decks.quotes;
   }
   // one-time merge of any newly-seeded cards (keeps your own edits and deletions)
-  var SEED_VERSION=8;
+  var SEED_VERSION=9;
   try{
     var sv=parseInt(localStorage.getItem("refdeck_v")||"1",10);
     if(sv<SEED_VERSION){
@@ -331,11 +340,16 @@
     var stageW=stage.clientWidth, stageH=stage.clientHeight;
     var cs=$("cardShot");
     var availW, availH=stageH*0.9;
+    var fs = !!document.fullscreenElement;
     if(!cs.hidden){
-      var colW=Math.max(120, Math.min(300, stageW*0.42));
+      var img=$("cardShotImg");
+      var natW=img.naturalWidth||320;
+      var cap = fs ? Math.min(natW*1.9, 600) : 300;   // let the shot grow in fullscreen, but keep it crisp (~native size)
+      var colW=Math.max(120, Math.min(cap, stageW*0.46));
       cs.style.width=colW+"px";
-      $("cardShotImg").style.maxHeight=(stageH*0.92)+"px";
+      img.style.maxHeight=(stageH*0.92)+"px";
       availW = stageW - colW - 30;
+      if(fs) availH = stageH*0.72;   // cap text height in fullscreen so it doesn't dwarf the shot
     } else {
       availW = stageW*0.94;
     }
