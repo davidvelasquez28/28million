@@ -278,7 +278,7 @@
     delete decks.quotes;
   }
   // one-time merge of any newly-seeded cards (keeps your own edits and deletions)
-  var SEED_VERSION=6;
+  var SEED_VERSION=7;
   try{
     var sv=parseInt(localStorage.getItem("refdeck_v")||"1",10);
     if(sv<SEED_VERSION){
@@ -290,6 +290,7 @@
           else { if(sc.more && !byLabel[sc.s].more) byLabel[sc.s].more=sc.more; if(sc.img && !byLabel[sc.s].img) byLabel[sc.s].img=sc.img; }  // backfill deep dives + screenshots
         });
       });
+      localStorage.setItem("refdeck", JSON.stringify(decks));   // persist the backfilled screenshots + cards
       localStorage.setItem("refdeck_v", String(SEED_VERSION));
     }
   }catch(e){}
