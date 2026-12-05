@@ -1,131 +1,161 @@
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Trade Setup Trainer</title>
+<title>Order Panel</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
-  /* Layout: a scenario card you solve, then reveal the worked plan + the Hyperliquid click order. */
+  /* Live order-panel sandbox, laid out like the real exchange. Change anything -> numbers update instantly. */
   :root{
-    --bg:#f6f7f9;--surface:#ffffff;--surface2:#f1f3f6;--fg:#10131a;--muted:#626b7a;
-    --border:#e3e7ee;--accent:#0d9488;--accent-soft:#e6f5f3;
-    --long:#0f9d58;--short:#e5484d;--warn:#d9822b;
+    --bg:#f6f7f9;--panel:#ffffff;--panel2:#f1f3f6;--fg:#10131a;--muted:#6b7280;--border:#e3e7ee;
+    --accent:#14b8a6;--accent-soft:#e6f7f4;--long:#13b57b;--short:#e5484d;
     --font-ui:"IBM Plex Sans",system-ui,sans-serif;--font-num:"IBM Plex Mono",ui-monospace,monospace;
   }
   @media (prefers-color-scheme:dark){
     :root:not([data-theme="light"]){
-      --bg:#0d1016;--surface:#161b24;--surface2:#1c232e;--fg:#e8ecf2;--muted:#8b94a4;
-      --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;
-      --long:#3fcf8e;--short:#f0616d;--warn:#e3a008;color-scheme:dark;
+      --bg:#0d1016;--panel:#141922;--panel2:#1b212b;--fg:#e8ecf2;--muted:#8b94a4;--border:#262d39;
+      --accent:#2dd4bf;--accent-soft:#11312e;--long:#3fcf8e;--short:#f0616d;color-scheme:dark;
     }
   }
   :root[data-theme="dark"]{
-    --bg:#0d1016;--surface:#161b24;--surface2:#1c232e;--fg:#e8ecf2;--muted:#8b94a4;
-    --border:#262d39;--accent:#2dd4bf;--accent-soft:#11312e;
-    --long:#3fcf8e;--short:#f0616d;--warn:#e3a008;color-scheme:dark;
+    --bg:#0d1016;--panel:#141922;--panel2:#1b212b;--fg:#e8ecf2;--muted:#8b94a4;--border:#262d39;
+    --accent:#2dd4bf;--accent-soft:#11312e;--long:#3fcf8e;--short:#f0616d;color-scheme:dark;
   }
   *{box-sizing:border-box}
-  body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.45}
-  .wrap{
-    max-width:600px;margin:0 auto;
-    padding-left:max(16px,env(safe-area-inset-left,0px));
-    padding-right:max(16px,env(safe-area-inset-right,0px));
-    padding-block:18px 48px;
-  }
-  .home{display:inline-block;font-size:.85rem;color:var(--muted);text-decoration:none;margin-bottom:10px}
+  [hidden]{display:none!important}
+  body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.45;margin:0}
+  .wrap{max-width:420px;margin:0 auto;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+  .home{display:inline-block;font-size:.85rem;color:var(--muted);text-decoration:none;margin-bottom:8px}
   .home:hover{color:var(--accent)}
-  h1{font-weight:700;font-size:clamp(1.5rem,5vw,1.95rem);letter-spacing:-.02em;margin:0 0 3px}
-  .sub{color:var(--muted);font-size:.92rem;margin:0 0 20px}
+  h1{font-weight:700;font-size:1.5rem;letter-spacing:-.02em;margin:0 0 3px}
+  .sub{color:var(--muted);font-size:.86rem;margin:0 0 16px}
 
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
-  .card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin:0 0 12px}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px}
 
-  .dir{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-  .dir button{font:inherit;font-weight:600;cursor:pointer;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted)}
-  .dir button.on[data-d=long]{color:#fff;background:var(--long);border-color:var(--long)}
-  .dir button.on[data-d=short]{color:#fff;background:var(--short);border-color:var(--short)}
+  .pills{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
+  .pill{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;font-size:.82rem;font-weight:600;color:var(--muted)}
+  .pill b{color:var(--fg)}
 
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
-  .field label{font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
-  .field .inp{display:flex;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:9px;overflow:hidden}
-  .field .inp:focus-within{border-color:var(--accent)}
-  .field input{font-family:var(--font-num);font-size:1rem;font-variant-numeric:tabular-nums;width:100%;min-width:0;background:none;color:var(--fg);border:none;padding:9px 11px}
-  .field input:focus{outline:none}
-  .field .pre{color:var(--muted);font-size:.9rem;padding-left:10px}
-  .field .suf{color:var(--muted);font-size:.85rem;padding-right:10px}
+  .otabs{display:flex;gap:16px;border-bottom:1px solid var(--border);margin-bottom:14px;font-size:.92rem}
+  .otabs span{padding:6px 0;color:var(--muted);font-weight:600}
+  .otabs span.on{color:var(--fg);border-bottom:2px solid var(--accent);margin-bottom:-1px}
 
-  .btns{display:flex;gap:10px;margin:16px 0 0}
-  .btn{font:inherit;font-weight:600;font-size:1rem;cursor:pointer;border-radius:11px;padding:13px;flex:1;border:1px solid var(--border);background:var(--surface);color:var(--fg)}
-  .btn:hover{border-color:var(--accent)}
-  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .btn:active{transform:translateY(1px)}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .side button{font:inherit;font-weight:600;cursor:pointer;padding:11px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+  .side button.on[data-d=long]{background:var(--long);border-color:var(--long);color:#fff}
+  .side button.on[data-d=short]{background:var(--short);border-color:var(--short);color:#fff}
 
-  .plan[hidden]{display:none}
-  .step{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
-  .step:first-child{border-top:none;padding-top:0}
-  .snum{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.85rem;display:grid;place-items:center}
-  .stxt{flex:1;min-width:0}
-  .stxt b{font-family:var(--font-num);font-weight:600}
-  .stitle{font-weight:600;margin-bottom:2px}
-  .ssub{color:var(--muted);font-size:.9rem}
+  .line{display:flex;justify-content:space-between;align-items:center;font-size:.86rem;margin-bottom:10px}
+  .line .k{color:var(--muted)}
+  .line .inlineIn{font-family:var(--font-num);font-weight:600;width:110px;text-align:right;background:none;border:none;color:var(--fg);font-size:.9rem}
+  .line .inlineIn:focus{outline:none;color:var(--accent)}
 
-  .result-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--border)}
-  .result-row:first-child{border-top:none}
-  .rk{color:var(--muted);font-size:.92rem}
-  .rv{font-family:var(--font-num);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-  .warn{background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:11px 13px;font-size:.9rem;margin-top:12px;font-weight:500}
+  .box{display:flex;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:9px;overflow:hidden;margin-bottom:12px}
+  .box label{font-size:.8rem;color:var(--muted);padding-left:12px}
+  .box input{flex:1;min-width:0;font-family:var(--font-num);font-weight:600;font-size:1rem;background:none;border:none;color:var(--fg);padding:11px 10px;text-align:right}
+  .box input:focus{outline:none}
+  .box .unit{font-size:.82rem;color:var(--muted);padding-right:12px}
+  .box:focus-within{border-color:var(--accent)}
 
-  .steps-card{background:var(--accent-soft);border:1px solid var(--accent);border-radius:14px;padding:16px;margin-bottom:14px}
-  .steps-card h2{color:var(--accent)}
-  .steps-card .step{border-top-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+  .sliderrow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  input[type=range]{flex:1;accent-color:var(--accent);height:22px}
+  .pctbox{width:62px;display:flex;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .pctbox input{width:100%;font-family:var(--font-num);font-weight:600;text-align:right;background:none;border:none;color:var(--fg);padding:7px 2px 7px 8px}
+  .pctbox input:focus{outline:none}
+  .pctbox .u{font-size:.8rem;color:var(--muted);padding-right:8px}
 
-  @media (max-width:420px){ .grid{grid-template-columns:1fr} }
+  .levrow{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+  .levrow .lab{font-size:.82rem;color:var(--muted);white-space:nowrap}
+  .levval{font-family:var(--font-num);font-weight:600;color:var(--accent);width:40px;text-align:right}
+
+  .check{display:flex;align-items:center;gap:9px;font-size:.88rem;margin-bottom:12px;cursor:pointer}
+  .check input{width:16px;height:16px;accent-color:var(--accent)}
+
+  .tpsl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .tpsl .box{margin-bottom:0}
+  .tpsl .box input{text-align:left;padding-left:12px}
+  .tpsl .out{font-family:var(--font-num);font-size:.78rem;padding:3px 2px 0;text-align:right}
+  .tpsl .out.gain{color:var(--long)} .tpsl .out.loss{color:var(--short)}
+
+  .place{width:100%;font:inherit;font-weight:700;font-size:1.02rem;color:#fff;border:none;border-radius:10px;padding:14px;cursor:pointer;margin:4px 0 6px;background:var(--long)}
+  .place.short{background:var(--short)}
+  .placenote{font-size:.76rem;color:var(--muted);text-align:center;margin-bottom:12px}
+
+  .readout{border-top:1px solid var(--border);padding-top:12px}
+  .rrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:.9rem}
+  .rrow .k{color:var(--muted)}
+  .rrow .v{font-family:var(--font-num);font-weight:600;font-variant-numeric:tabular-nums}
+  .rrow .v.liq{color:var(--short)}
+  .rrow .v .flash{transition:color .15s}
 </style>
 
 <div class="wrap">
   <a class="home" href="index.html">← Hub</a>
-  <h1>Trade Setup Trainer</h1>
-  <p class="sub">Work out the trade in your head, then reveal the plan — numbers <em>and</em> the click order.</p>
+  <h1>Order Panel</h1>
+  <p class="sub">Live sandbox — change anything, watch the numbers move. Nothing gets placed.</p>
 
-  <div class="card">
-    <h2>The scenario</h2>
-    <div class="dir" id="dir">
-      <button data-d="long" class="on">Long</button>
-      <button data-d="short">Short</button>
-    </div>
-    <div class="grid">
-      <div class="field"><label>Entry price</label><div class="inp"><input id="entry" type="text" inputmode="decimal"></div></div>
-      <div class="field"><label>Stop-loss price</label><div class="inp"><input id="stop" type="text" inputmode="decimal"></div></div>
-      <div class="field"><label>You'll risk</label><div class="inp"><span class="pre">$</span><input id="risk" type="text" inputmode="decimal"></div></div>
-      <div class="field"><label>Reward ratio 1 :</label><div class="inp"><input id="rr" type="text" inputmode="decimal"></div></div>
-      <div class="field"><label>Leverage</label><div class="inp"><input id="lev" type="text" inputmode="numeric"><span class="suf">x</span></div></div>
-      <div class="field"><label>Coin max lev</label><div class="inp"><input id="maxlev" type="text" inputmode="numeric"><span class="suf">x</span></div></div>
-    </div>
-    <div class="btns">
-      <button class="btn" id="newBtn">New scenario</button>
-      <button class="btn primary" id="revealBtn">Reveal the plan</button>
-    </div>
-  </div>
-
-  <div class="plan" id="plan" hidden>
-    <div class="card">
-      <h2>Work it out</h2>
-      <div id="working"></div>
-      <div id="warnBox"></div>
+  <div class="panel">
+    <div class="pills">
+      <div class="pill"><b>Isolated</b></div>
+      <div class="pill"><b id="levPill">26×</b> leverage</div>
     </div>
 
-    <div class="card">
-      <h2>Your numbers</h2>
-      <div class="result-row"><span class="rk">Position size</span><span class="rv" id="rSize">—</span></div>
-      <div class="result-row"><span class="rk">Order value (notional)</span><span class="rv" id="rNotional">—</span></div>
-      <div class="result-row"><span class="rk">Margin to post</span><span class="rv" id="rMargin">—</span></div>
-      <div class="result-row"><span class="rk">Take-profit price</span><span class="rv" id="rTp">—</span></div>
-      <div class="result-row"><span class="rk">Stop-loss price</span><span class="rv" id="rSl">—</span></div>
-      <div class="result-row"><span class="rk">Reward if TP hits</span><span class="rv" id="rReward">—</span></div>
-      <div class="result-row"><span class="rk">Liquidation price</span><span class="rv" id="rLiq">—</span></div>
+    <div class="otabs"><span class="on">Market</span><span>Limit</span><span>Pro</span></div>
+
+    <div class="side" id="side">
+      <button data-d="long" class="on">Buy / Long</button>
+      <button data-d="short">Sell / Short</button>
     </div>
 
-    <div class="steps-card">
-      <h2>The order to click on Hyperliquid</h2>
-      <div id="steps"></div>
+    <div class="line">
+      <span class="k">Available to Trade</span>
+      <span><input class="inlineIn" id="avail" inputmode="decimal" value="167.03"> <span style="color:var(--muted);font-size:.8rem">USDC</span></span>
+    </div>
+    <div class="line">
+      <span class="k">Entry price</span>
+      <span><input class="inlineIn" id="entry" inputmode="decimal" value="27354"></span>
+    </div>
+
+    <div class="box">
+      <label>Size</label>
+      <input id="size" inputmode="decimal">
+      <span class="unit">USDC</span>
+    </div>
+
+    <div class="sliderrow">
+      <input type="range" id="pctRange" min="0" max="100" step="1" value="47">
+      <span class="pctbox"><input id="pct" inputmode="numeric" value="47"><span class="u">%</span></span>
+    </div>
+
+    <div class="levrow">
+      <span class="lab">Leverage</span>
+      <input type="range" id="levRange" min="1" max="30" step="1" value="26">
+      <span class="levval" id="levVal">26×</span>
+    </div>
+    <div class="line">
+      <span class="k">Coin max leverage</span>
+      <span><input class="inlineIn" id="maxlev" inputmode="numeric" value="30"> <span style="color:var(--muted);font-size:.8rem">×</span></span>
+    </div>
+
+    <label class="check"><input type="checkbox" id="tpslOn"> Take Profit / Stop Loss</label>
+    <div class="tpsl" id="tpslFields" hidden>
+      <div>
+        <div class="box"><input id="tp" inputmode="decimal" placeholder="TP Price"></div>
+        <div class="out gain" id="gainOut"></div>
+      </div>
+      <div>
+        <div class="box"><input id="sl" inputmode="decimal" placeholder="SL Price"></div>
+        <div class="out loss" id="lossOut"></div>
+      </div>
+    </div>
+
+    <button class="place" id="place">Buy / Long</button>
+    <div class="placenote" id="placenote">Sandbox — nothing is placed. Just watch the numbers.</div>
+
+    <div class="readout">
+      <div class="rrow"><span class="k">Liquidation Price</span><span class="v liq" id="oLiq">—</span></div>
+      <div class="rrow"><span class="k">Room to liquidation</span><span class="v" id="oRoom">—</span></div>
+      <div class="rrow"><span class="k">Order Value</span><span class="v" id="oValue">—</span></div>
+      <div class="rrow"><span class="k">Margin Required</span><span class="v" id="oMargin">—</span></div>
+      <div class="rrow"><span class="k">If liquidated you lose</span><span class="v" id="oRisk">—</span></div>
+      <div class="rrow" id="rrowRR" hidden><span class="k">Risk : Reward</span><span class="v" id="oRR">—</span></div>
     </div>
   </div>
 </div>
@@ -134,119 +164,97 @@
 (function(){
   "use strict";
   var $=function(id){return document.getElementById(id);};
-  var ri=function(a,b){return Math.floor(Math.random()*(b-a+1))+a;};
-  var rf=function(a,b){return Math.random()*(b-a)+a;};
-  var num=function(v){var n=parseFloat(String(v).replace(/[,$\s]/g,""));return isFinite(n)?n:null;};
+  var num=function(v){ var n=parseFloat(String(v).replace(/[,$\s]/g,"")); return isFinite(n)?n:null; };
+  var fmtP=function(n){ return n>=1000? n.toLocaleString("en-US",{maximumFractionDigits:0}) : n.toLocaleString("en-US",{maximumFractionDigits:2}); };
+  var fmtU=function(n){ return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); };
 
-  function decimalsFor(p){ return p>=1000?0 : p>=100?1 : p>=1?2 : 4; }
-  function roundTo(n,d){ var f=Math.pow(10,d); return Math.round(n*f)/f; }
-  function fmtP(n){ var d=decimalsFor(Math.abs(n)); return n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
-  function fmtUsd(n){ return "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
-  function fmtCoins(n){ return n.toLocaleString("en-US",{maximumFractionDigits:4}); }
+  var dir="short";   // seeded to reproduce the real screenshot
+  var pct=47;        // source of truth for the slider
 
-  var dir="long";
-  function setDir(d){ dir=d; document.querySelectorAll("#dir button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-d")===d); }); }
-  document.querySelectorAll("#dir button").forEach(function(b){
-    b.addEventListener("click",function(){ setDir(b.getAttribute("data-d")); if(!$("plan").hidden) reveal(); });
+  function setDir(d){
+    dir=d;
+    document.querySelectorAll("#side button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-d")===d); });
+    var pl=$("place");
+    pl.textContent = d==="long" ? "Buy / Long" : "Sell / Short";
+    pl.className = "place"+(d==="short"?" short":"");
+    recalc("other");
+  }
+  document.querySelectorAll("#side button").forEach(function(b){
+    b.addEventListener("click",function(){ setDir(b.getAttribute("data-d")); });
   });
 
-  function randomize(){
-    var bases=[27350,2648,183.5,68200,1.072,312.4];
-    var base=bases[ri(0,bases.length-1)];
-    var dec=decimalsFor(base);
-    var E=roundTo(base*(1+rf(-0.006,0.006)), dec);
-    var distPct=rf(0.003,0.012);
-    var dist=roundTo(E*distPct, dec);
-    if(dist<=0) dist=Math.pow(10,-dec);
-    setDir(Math.random()<0.5?"long":"short");
-    var S = dir==="long" ? roundTo(E-dist,dec) : roundTo(E+dist,dec);
-    var risks=[10,15,20,25,30,40,50,75,100];
-    $("entry").value=fmtP(E);
-    $("stop").value=fmtP(S);
-    $("risk").value=risks[ri(0,risks.length-1)];
-    $("rr").value=[2,3][ri(0,1)];
-    $("lev").value=ri(5,30);
-    $("maxlev").value=30;
-    $("plan").hidden=true;
-    $("revealBtn").textContent="Reveal the plan";
+  function maxNotional(){
+    var bal=num($("avail").value)||0, lev=num($("levRange").value)||1;
+    return bal*lev;
   }
 
-  function reveal(){
-    var E=num($("entry").value), S=num($("stop").value), risk=num($("risk").value),
-        k=num($("rr").value), L=num($("lev").value), M=num($("maxlev").value);
-    if(E===null||S===null||!risk||!k||!L||!M){ return; }
+  function recalc(src){
+    var entry=num($("entry").value), lev=num($("levRange").value), maxlev=num($("maxlev").value), bal=num($("avail").value);
+    var mx=maxNotional();
 
-    var dist=Math.abs(E-S);
-    var sideOK = dir==="long" ? S<E : S>E;
-    var dec=decimalsFor(E);
-
-    // sizing from risk
-    var sizeCoins = dist>0 ? risk/dist : 0;
-    var notional = sizeCoins*E;
-    var margin = notional/L;
-    // TP for the reward ratio
-    var tp = dir==="long" ? E + k*dist : E - k*dist;
-    var reward = k*risk;
-    // liquidation
-    var mmf = 1/(2*M);
-    var liq = dir==="long" ? E*(1-1/L)/(1-mmf) : E*(1+1/L)/(1+mmf);
-
-    // working text
-    var w="";
-    if(!sideOK){
-      w += "<p class='ssub' style='color:var(--warn);font-weight:600'>Heads up: for a "+dir+", your stop should be "+(dir==="long"?"below":"above")+" the entry. Flip the stop to size it properly.</p>";
+    // reconcile size <-> pct
+    var size;
+    if(src==="size"){
+      size=num($("size").value)||0;
+      pct = mx>0 ? Math.max(0,Math.min(100, size/mx*100)) : 0;
+      $("pct").value=Math.round(pct);
+      $("pctRange").value=Math.round(pct);
+    } else {
+      if(src==="pct"){ pct=Math.max(0,Math.min(100, num($("pct").value)||0)); $("pctRange").value=Math.round(pct); $("pct").value=Math.round(pct); }
+      else if(src==="range"){ pct=parseFloat($("pctRange").value); $("pct").value=Math.round(pct); }
+      size = mx*pct/100;
+      $("size").value = size? fmtU(size) : "0.00";
     }
-    w += "<p><b>1. Risk per coin</b> = distance from entry to stop = |"+fmtP(E)+" − "+fmtP(S)+"| = <b>"+fmtP(dist)+"</b></p>";
-    w += "<p><b>2. Size</b> = risk ÷ distance = "+fmtUsd(risk)+" ÷ "+fmtP(dist)+" = <b>"+fmtCoins(sizeCoins)+" coins</b> (≈ "+fmtUsd(notional)+")</p>";
-    w += "<p><b>3. Margin</b> = size ÷ leverage = "+fmtUsd(notional)+" ÷ "+L+" = <b>"+fmtUsd(margin)+"</b></p>";
-    w += "<p><b>4. Take-profit</b> for 1:"+k+" = entry "+(dir==="long"?"+":"−")+" "+k+" × "+fmtP(dist)+" = <b>"+fmtP(tp)+"</b> (reward "+fmtUsd(reward)+")</p>";
-    $("working").innerHTML=w;
 
-    $("rSize").textContent=fmtCoins(sizeCoins)+" coins";
-    $("rNotional").textContent=fmtUsd(notional);
-    $("rMargin").textContent=fmtUsd(margin);
-    $("rTp").textContent=fmtP(tp);
-    $("rSl").textContent=fmtP(S);
-    $("rReward").textContent=fmtUsd(reward);
-    $("rLiq").textContent=fmtP(liq);
+    // leverage label
+    $("levVal").textContent = (lev||0)+"×";
+    $("levPill").textContent = (lev||0)+"×";
 
-    // liq-before-stop warning
-    var liqBeforeStop = dir==="long" ? (liq>S) : (liq<S);
-    var wb="";
-    if(liqBeforeStop){
-      wb="<div class='warn'>⚠ Your liquidation ("+fmtP(liq)+") would hit <b>before</b> your stop ("+fmtP(S)+"). At "+L+"x you'd be wiped before your stop triggers — lower the leverage or tighten the stop.</div>";
+    // outputs
+    var out = {};
+    var valid = entry!=null && entry>0 && lev>0 && maxlev>0 && size>0;
+    if(valid){
+      var coins=size/entry;
+      var mmf=1/(2*maxlev);
+      var margin=size/lev;
+      var liq = dir==="long" ? entry*(1-1/lev)/(1-mmf) : entry*(1+1/lev)/(1+mmf);
+      var room = dir==="long" ? (entry-liq) : (liq-entry);
+      $("oLiq").textContent=fmtP(liq);
+      $("oRoom").textContent=fmtP(Math.abs(room))+"  ("+Math.abs(room/entry*100).toFixed(2)+"%)";
+      $("oValue").textContent=fmtU(size)+" USDC";
+      $("oMargin").textContent=fmtU(margin)+" USDC";
+      $("oRisk").textContent="~"+fmtU(margin)+" USDC";
+
+      // TP/SL + risk:reward
+      var rrShown=false;
+      if($("tpslOn").checked){
+        var tp=num($("tp").value), sl=num($("sl").value), gv=null, lv=null;
+        if(tp!=null){ gv = dir==="long"? coins*(tp-entry) : coins*(entry-tp); $("gainOut").textContent=(gv>=0?"+":"")+fmtU(gv)+" USDC"; }
+        else $("gainOut").textContent="";
+        if(sl!=null){ lv = dir==="long"? coins*(entry-sl) : coins*(sl-entry); $("lossOut").textContent="−"+fmtU(Math.abs(lv))+" USDC"; }
+        else $("lossOut").textContent="";
+        if(gv!=null && lv!=null && Math.abs(lv)>0){ $("oRR").textContent="1 : "+(Math.abs(gv)/Math.abs(lv)).toFixed(2); rrShown=true; }
+      }
+      $("rrowRR").hidden=!rrShown;
+    } else {
+      ["oLiq","oRoom","oValue","oMargin","oRisk"].forEach(function(id){ $(id).textContent="—"; });
+      $("rrowRR").hidden=true;
     }
-    $("warnBox").innerHTML=wb;
-
-    // steps
-    var dirWord = dir==="long" ? "Long" : "Short";
-    var steps=[
-      ["Set margin & leverage", "Isolated, leverage <b>"+L+"x</b>."],
-      ["Pick direction", "<b>"+dirWord+"</b>."],
-      ["Enter your size", "<b>"+fmtCoins(sizeCoins)+" coins</b> (≈ "+fmtUsd(notional)+"). Margin needed: "+fmtUsd(margin)+"."],
-      ["Turn on Take Profit / Stop Loss", "TP <b>"+fmtP(tp)+"</b>, then SL <b>"+fmtP(S)+"</b>."],
-      ["Check, then Place Order", "Liq ≈ "+fmtP(liq)+" · Margin "+fmtUsd(margin)+". If it looks right, send it."]
-    ];
-    var sh="";
-    steps.forEach(function(s,i){
-      sh+="<div class='step'><div class='snum'>"+(i+1)+"</div><div class='stxt'><div class='stitle'>"+s[0]+"</div><div class='ssub'>"+s[1]+"</div></div></div>";
-    });
-    $("steps").innerHTML=sh;
-
-    $("plan").hidden=false;
-    $("revealBtn").textContent="Hide the plan";
   }
 
-  $("revealBtn").addEventListener("click",function(){
-    if($("plan").hidden) reveal();
-    else { $("plan").hidden=true; $("revealBtn").textContent="Reveal the plan"; }
-  });
-  $("newBtn").addEventListener("click",randomize);
-  // live-update the plan if you edit the scenario while it's open
-  ["entry","stop","risk","rr","lev","maxlev"].forEach(function(id){
-    $(id).addEventListener("input",function(){ if(!$("plan").hidden) reveal(); });
+  // wire inputs
+  $("pctRange").addEventListener("input",function(){ recalc("range"); });
+  $("pct").addEventListener("input",function(){ recalc("pct"); });
+  $("size").addEventListener("input",function(){ recalc("size"); });
+  $("levRange").addEventListener("input",function(){ recalc("other"); });
+  ["entry","maxlev","avail","tp","sl"].forEach(function(id){ $(id).addEventListener("input",function(){ recalc("other"); }); });
+  $("tpslOn").addEventListener("change",function(){ $("tpslFields").hidden=!$("tpslOn").checked; recalc("other"); });
+  $("place").addEventListener("click",function(){
+    var n=$("placenote"); n.textContent="(Sandbox — that button does nothing on purpose.)";
+    setTimeout(function(){ n.textContent="Sandbox — nothing is placed. Just watch the numbers."; },1600);
   });
 
-  randomize();
+  setDir("short");
+  recalc("range");  // seed size from the 47% slider
 })();
 </script>
